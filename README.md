@@ -48,6 +48,8 @@ try {
         'duration_min' => 0,
         'timezone' => 'Asia/Kolkata',
         'send_calendar_invite' => 1,
+        // Optional, 1 or 0 (on when left out): Presentation mode, Share audio, Share video.
+        'share_video' => 0,
     ]);
     $meetingId = $meeting['data']['meeting_id'];
 

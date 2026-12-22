@@ -44,6 +44,10 @@ class ScheduleMeeting
   public ?int $subscription_id;
   public ?array $ghostusers;
   public ?array $meeting_settings;
+  /** @var int|null 1 or 0: Presentation mode, Share audio, Share video. Left out: on when scheduling, unchanged when editing. */
+  public ?int $presentation_mode;
+  public ?int $share_audio;
+  public ?int $share_video;
   /** @var array<string, mixed> Any other API field, sent as is (overrides the properties above). */
   public array $extra = [];
 
@@ -55,6 +59,9 @@ class ScheduleMeeting
     string $meeting_date,
     string $timezone
   ) {
+    $this->presentation_mode = null;
+    $this->share_audio = null;
+    $this->share_video = null;
     $this->enable_visitors_mode = null;
     $this->visitors_toggle_mode = null;
     $this->visitors_auto_promote = null;
@@ -137,6 +144,9 @@ class ScheduleMeeting
       "subscription_id" => $this->subscription_id,
       "ghostusers" => $this->ghostusers,
       "meeting_settings" => $this->meeting_settings,
+      "presentation_mode" => $this->presentation_mode,
+      "share_audio" => $this->share_audio,
+      "share_video" => $this->share_video,
     ];
     foreach ($scheduleMeetingProperties as $key => $value) {
       if ($value === null) {

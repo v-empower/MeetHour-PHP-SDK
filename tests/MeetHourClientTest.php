@@ -135,6 +135,7 @@ final class MeetHourClientTest extends TestCase
         $meeting->is_recurring = 1;
         $meeting->recurring_type = 'weekly';
         $meeting->weeklyWeekDays = [1, 3];
+        $meeting->share_audio = 0;
 
         $client->meetings->scheduleMeeting($meeting);
 
@@ -145,6 +146,8 @@ final class MeetHourClientTest extends TestCase
         $this->assertSame(1, $body['enable_visitors_mode']);
         $this->assertSame(1, $body['send_calendar_invite']);
         $this->assertSame([1, 3], $body['weeklyWeekDays']);
+        $this->assertSame(0, $body['share_audio']);
+        $this->assertArrayNotHasKey('presentation_mode', $body, 'unset options are left out, so the API keeps its default');
     }
 
     public function testMissingRequiredFieldsAreReportedBeforeSending(): void

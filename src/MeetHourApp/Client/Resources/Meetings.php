@@ -124,9 +124,10 @@ final class Meetings extends AbstractResource
      *   end_date_time, end_times, ghostusers, groups, hostusers, instructions, is_recurring,
      *   is_show_portal, live_stream_settings, meeting_agenda, meeting_id, meeting_image,
      *   meeting_settings, meeting_topic, monthlyBy, monthlyByDay, monthlyByWeekday,
-     *   monthlyByWeekdayIndex, montlyByWeekday, montlyByWeekdayIndex, options, recurring_type,
-     *   repeat_interval, send_calendar_invite, show_in_portal, subscription_id,
-     *   visitors_auto_promote, visitors_toggle_mode, weeklyWeekDays.
+     *   monthlyByWeekdayIndex, montlyByWeekday, montlyByWeekdayIndex, options, presentation_mode,
+     *   recurring_type, repeat_interval, send_calendar_invite, share_audio, share_video,
+     *   show_in_portal, subscription_id, visitors_auto_promote, visitors_toggle_mode,
+     *   weeklyWeekDays.
      *
      * @param array<string, mixed>|object $params  An array, or a request object with prepare()/toArray()/jsonSerialize().
      * @param array<string, string>        $headers Extra HTTP headers.
@@ -147,9 +148,9 @@ final class Meetings extends AbstractResource
      *   end_date_time, end_times, ghostusers, groups, hostusers, instructions, is_recurring,
      *   is_show_portal, live_stream_settings, meeting_agenda, meeting_name, meeting_settings,
      *   meeting_topic, monthlyBy, monthlyByDay, montlyByWeekday, montlyByWeekdayIndex, old_attend,
-     *   options, passcode, recipientUpdateChoice, recurring_type, repeat_interval,
-     *   send_calendar_invite, show_in_portal, subscription_id, visitors_auto_promote,
-     *   visitors_toggle_mode, weeklyWeekDays.
+     *   options, passcode, presentation_mode, recipientUpdateChoice, recurring_type,
+     *   repeat_interval, send_calendar_invite, share_audio, share_video, show_in_portal,
+     *   subscription_id, visitors_auto_promote, visitors_toggle_mode, weeklyWeekDays.
      *
      * @param array<string, mixed>|object $params  An array, or a request object with prepare()/toArray()/jsonSerialize().
      * @param array<string, string>        $headers Extra HTTP headers.
@@ -213,8 +214,8 @@ final class Meetings extends AbstractResource
      * Required: id, meeting_description, meeting_id, meeting_name, meeting_password.
      * Optional: ALLOW_JOIN_BEFORE_HOST, allow_join_before_host, click_pledge_connect, donor_box_donation,
      *   enable_breakout_rooms, enable_focus_mode, enable_livestream, enable_loby,
-     *   enable_meeting_transcriptions, enable_recording, livepad, preserve_chat_in_meeting,
-     *   restore_chat_in_meeting, white_board.
+     *   enable_meeting_transcriptions, enable_recording, livepad, presentation_mode,
+     *   preserve_chat_in_meeting, restore_chat_in_meeting, share_audio, share_video, white_board.
      *
      * @param array<string, mixed>|object $params  An array, or a request object with prepare()/toArray()/jsonSerialize().
      * @param array<string, string>        $headers Extra HTTP headers.
