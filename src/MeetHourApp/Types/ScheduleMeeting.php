@@ -36,9 +36,6 @@ class ScheduleMeeting
   /** @var int[]|null Weekdays for weekly recurrence (an array, as the API expects). */
   public $weeklyWeekDays;
 
-  public ?int $enable_visitors_mode;
-  public ?string $visitors_toggle_mode;
-  public ?int $visitors_auto_promote;
   public ?int $allow_join_before;
   public ?int $show_in_portal;
   public ?int $subscription_id;
@@ -62,9 +59,6 @@ class ScheduleMeeting
     $this->presentation_mode = null;
     $this->share_audio = null;
     $this->share_video = null;
-    $this->enable_visitors_mode = null;
-    $this->visitors_toggle_mode = null;
-    $this->visitors_auto_promote = null;
     $this->allow_join_before = null;
     $this->show_in_portal = null;
     $this->subscription_id = null;
@@ -136,9 +130,6 @@ class ScheduleMeeting
       "send_calendar_invite" => $this->send_calendar_invite,
       "timezone" => $this->timezone,
       "weeklyWeekDays" => $this->weeklyWeekDays,
-      "enable_visitors_mode" => $this->enable_visitors_mode,
-      "visitors_toggle_mode" => $this->visitors_toggle_mode,
-      "visitors_auto_promote" => $this->visitors_auto_promote,
       "allow_join_before" => $this->allow_join_before,
       "show_in_portal" => $this->show_in_portal,
       "subscription_id" => $this->subscription_id,

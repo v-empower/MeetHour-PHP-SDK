@@ -130,7 +130,6 @@ final class MeetHourClientTest extends TestCase
     {
         $client = $this->client([self::json(['success' => true])], ['access_token' => 'tok']);
         $meeting = new ScheduleMeeting('Weekly sync', '123456', '10:00', 'AM', '25-12-2026', 'UTC');
-        $meeting->enable_visitors_mode = 1;
         $meeting->extra = ['send_calendar_invite' => 1];
         $meeting->is_recurring = 1;
         $meeting->recurring_type = 'weekly';
@@ -143,7 +142,7 @@ final class MeetHourClientTest extends TestCase
         $this->assertSame('Weekly sync', $body['meeting_name']);
         $this->assertSame(1, $body['duration_hr']);
         $this->assertSame(0, $body['duration_min']);
-        $this->assertSame(1, $body['enable_visitors_mode']);
+        $this->assertArrayNotHasKey('enable_visitors_mode', $body);
         $this->assertSame(1, $body['send_calendar_invite']);
         $this->assertSame([1, 3], $body['weeklyWeekDays']);
         $this->assertSame(0, $body['share_audio']);

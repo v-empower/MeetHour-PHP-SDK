@@ -301,7 +301,7 @@ Every method is available on its group (`$client->meetings->cancelMeeting()`) an
 
 - Errors no longer print to the page. The methods return the decoded error body (`success`, `message`), or `null` when the API can't be reached.
 - Requests time out after 30 seconds.
-- `ScheduleMeeting` defaults to a one-hour duration (the API requires one). `ScheduleMeeting` and `EditMeeting` take the visitor-mode fields, plus an `$extra` array for any other field.
+- `ScheduleMeeting` defaults to a one-hour duration (the API requires one). `ScheduleMeeting` and `EditMeeting` take an `$extra` array for any other field.
 - With Composer, `vendor/meethour/php-sdk/src/autoload.php` is no longer needed.
 
 New code should use `MeetHourClient`. Moving over is mostly a rename:
