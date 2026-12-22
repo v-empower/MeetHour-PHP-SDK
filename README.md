@@ -1,6 +1,6 @@
 # meethour/php-sdk
 
-PHP SDK for the [Meet Hour](https://meethour.io) video conferencing API. It covers every public endpoint of API v1.2 (101 endpoints): meetings (including recurring occurrences), join tokens, contacts and groups, hosts, recordings and transcriptions, analytics, notifications, subscriptions and webinars. It also verifies webhook signatures.
+PHP SDK for the [Meet Hour](https://meethour.io) video conferencing API. It covers every public endpoint of API v1.2 (114 endpoints): meetings (including recurring occurrences), join tokens, contacts and groups, hosts, recordings and transcriptions, analytics, notifications, subscriptions and webinars (with registration, registrants, payments and participants). It also verifies webhook signatures.
 
 - PHP 7.4 through 8.6 (tested on every version in CI), Guzzle 7.
 - Works in plain PHP, Laravel (the service provider is auto-discovered), CodeIgniter, WordPress and any Composer project.
@@ -294,6 +294,48 @@ Every method is available on its group (`$client->meetings->cancelMeeting()`) an
 | `webinarToken()` | `POST /api/v1.2/webinar/token` | `room` |
 | `createRegistrant()` | `POST /api/v1.2/webinar/registrants/create` | `room`, `email`, `first_name` |
 | `listRegistrants()` | `POST /api/v1.2/webinar/registrants/list` | `room` |
+| `viewRegistration()` | `POST /api/v1.2/webinar/registration/view` | `room` or `meeting_id` |
+| `updateRegistration()` | `POST /api/v1.2/webinar/registration/update` | `room` or `meeting_id`; optional `banner` file |
+| `uploadRegistrationMedia()` | `POST /api/v1.2/webinar/registration/media` | `kind`, `file` |
+| `viewRegistrant()` | `POST /api/v1.2/webinar/registrants/view` | `registrant_id` or `email` |
+| `deleteRegistrants()` | `POST /api/v1.2/webinar/registrants/delete` | `registrant_id`, `email` or `registrant_ids` |
+| `resendRegistrantEmail()` | `POST /api/v1.2/webinar/registrants/resend` | `registrant_id` or `email` |
+| `importRegistrants()` | `POST /api/v1.2/webinar/registrants/import` | `registrants` and/or `contact_group_id` |
+| `exportRegistrants()` | `POST /api/v1.2/webinar/registrants/export` | returns the CSV as a string |
+| `listWebinarPayments()` | `POST /api/v1.2/webinar/payments/list` | – |
+| `listParticipants()` ¹ | `POST /api/v1.2/webinar/participants/list` | – |
+| `addParticipant()` ¹ | `POST /api/v1.2/webinar/participants/add` | `name`, `role` |
+| `updateParticipant()` ¹ | `POST /api/v1.2/webinar/participants/update` | `participant_id` or `email` |
+| `removeParticipant()` ¹ | `POST /api/v1.2/webinar/participants/remove` | `participant_id` or `email` |
+
+Every webinar method takes the webinar as `room` or `meeting_id`. `scheduleWebinar()` also takes `registration` (the same settings as `updateRegistration()`, without price, reminders and banner) and `notify` (e-mail the people you add; default false).
+
+¹ Available once Meet Hour deploys webinar participants (portal PR #1581); until then the API answers 404.
+
+Registration settings, a banner and a CSV export:
+
+```php
+use MeetHourApp\Client\Upload;
+
+$client->webinars->updateRegistration([
+    'meeting_id' => $meetingId,
+    'mode' => 'page',                       // none, page or external (with external_url)
+    'capacity' => 200,
+    'closes_at' => '2027-01-10 09:00',
+    'questions' => [['label' => 'Company', 'type' => 'text', 'required' => true]],
+    'price' => ['amount' => 25, 'currency' => 'usd'],   // major units; null makes it free
+    'reminders' => [1440, 60],              // minutes before the start
+    'banner' => '/path/to/banner.png',      // or a resource, a PSR-7 stream, an SplFileInfo or an Upload
+]);
+
+$photo = $client->webinars->uploadRegistrationMedia([
+    'meeting_id' => $meetingId, 'kind' => 'photo', 'file' => Upload::fromContents($bytes, 'speaker.jpg', 'image/jpeg'),
+]);
+
+$csv = $client->webinars->exportRegistrants(['meeting_id' => $meetingId]);   // string
+```
+
+A request with a file is sent as `multipart/form-data`. Nested fields go in bracket notation, `true`/`false` as `1`/`0`, and `null` or an empty list as an empty value, which the API reads as null. Without a file, the request is JSON as usual.
 
 ## Upgrading from 1.x (`MHApiService`)
 

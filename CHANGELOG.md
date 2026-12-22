@@ -3,9 +3,12 @@
 ## 1.2.0 - 2026-12-22
 
 ### Added
-- `MeetHourApp\Client\MeetHourClient`, covering all 101 public endpoints of API v1.2 (plus v1.3 meeting analytics), grouped as `auth`, `account`, `contacts`, `hosts`, `meetings`, `recordings`, `storage`, `analytics`, `notifications`, `subscriptions`, `webinars` and `utility`. Every method is also available directly on the client.
+- `MeetHourApp\Client\MeetHourClient`, covering all 114 public endpoints of API v1.2 (plus v1.3 meeting analytics), grouped as `auth`, `account`, `contacts`, `hosts`, `meetings`, `recordings`, `storage`, `analytics`, `notifications`, `subscriptions`, `webinars` and `utility`. Every method is also available directly on the client.
 - Endpoints that Meet Hour documents as private (used only by its own apps and conference servers) are not included: register, social login, all-features, recording/live-stream settings lookups, email/SMS verification, moderator options and total participants.
 - New endpoints: hosts and host permissions, contact groups and bulk contact actions, group import, cancel meeting, edit/delete a recurring occurrence, add participants, moderator options, archived meetings, personal room, transcriptions and quota, live-stream and storage settings, analytics (v1.2 and v1.3), usage analytics, meeting feedback, notification centre, theme mode, languages, subscription manage/pause/resume/refund preview/switch, and webinars (schedule, view, list, delete, role tokens, registrants).
+- Webinar registration (portal PR #1576): `viewRegistration`, `updateRegistration` (with an optional `banner` file), `uploadRegistrationMedia`, `viewRegistrant`, `deleteRegistrants`, `resendRegistrantEmail`, `importRegistrants`, `exportRegistrants` (returns the CSV as a string) and `listWebinarPayments`. `scheduleWebinar` takes `registration` and `notify`.
+- Webinar participants: `listParticipants`, `addParticipant`, `updateParticipant` and `removeParticipant`. They work once Meet Hour deploys portal PR #1581; until then the API answers 404.
+- File uploads: fields that take a file accept a path, a resource, a PSR-7 stream, an `SplFileInfo` or `MeetHourApp\Client\Upload`, and the request is then sent as `multipart/form-data`. `callText()` calls endpoints that return text.
 - Per-instance base URL, API version, timeout and tokens. Login and refresh keep the tokens on the client, and an expired token is refreshed and the call retried once.
 - Exceptions: `MeetHourApiException` (status, API code, message, validation errors, body), `MeetHourValidationException` (missing required fields, checked before sending) and `MeetHourNetworkException`.
 - `MeetHourApp\Webhooks\Webhook`: `verifySignature()`, `parseEvent()` and `constructEvent()` for the `X-Signature` HMAC-SHA256 header.

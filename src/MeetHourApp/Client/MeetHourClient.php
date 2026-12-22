@@ -34,9 +34,13 @@ use Psr\Http\Message\ResponseInterface;
  *     $meeting = $client->meetings->scheduleMeeting([...]);
  *
  * Every endpoint is a method of its group ($client->meetings->scheduleMeeting()) and of the client itself
- * ($client->scheduleMeeting()). Methods return the decoded JSON body as an array and throw a MeetHourException
- * subclass on any failure.
+ * ($client->scheduleMeeting()). Methods return the decoded JSON body as an array (exportRegistrants returns the CSV
+ * text) and throw a MeetHourException subclass on any failure. Endpoints that take a file (updateRegistration's
+ * banner, uploadRegistrationMedia's file) accept a path, a resource, a PSR-7 stream, an SplFileInfo or an Upload, and
+ * are then sent as multipart/form-data.
  *
+ * @method array login(array|object $params = [], array $headers = []) POST oauth/token (Auth)
+ * @method array refreshToken(array|object $params = [], array $headers = []) POST oauth/token (Auth)
  * @method array generateJwt(array|object $params = [], array $headers = []) POST getjwt (Meetings)
  * @method array forgotPassword(array|object $params = [], array $headers = []) POST forgotpassword (Auth)
  * @method array getUserDetailsFromToken(array|object $params = [], array $headers = []) GET userdetails (Account)
@@ -135,6 +139,19 @@ use Psr\Http\Message\ResponseInterface;
  * @method array webinarToken(array|object $params = [], array $headers = []) POST webinar/token (Webinars)
  * @method array createRegistrant(array|object $params = [], array $headers = []) POST webinar/registrants/create (Webinars)
  * @method array listRegistrants(array|object $params = [], array $headers = []) POST webinar/registrants/list (Webinars)
+ * @method array viewRegistration(array|object $params = [], array $headers = []) POST webinar/registration/view (Webinars)
+ * @method array updateRegistration(array|object $params = [], array $headers = []) POST webinar/registration/update (Webinars)
+ * @method array uploadRegistrationMedia(array|object $params = [], array $headers = []) POST webinar/registration/media (Webinars)
+ * @method array viewRegistrant(array|object $params = [], array $headers = []) POST webinar/registrants/view (Webinars)
+ * @method array deleteRegistrants(array|object $params = [], array $headers = []) POST webinar/registrants/delete (Webinars)
+ * @method array resendRegistrantEmail(array|object $params = [], array $headers = []) POST webinar/registrants/resend (Webinars)
+ * @method array importRegistrants(array|object $params = [], array $headers = []) POST webinar/registrants/import (Webinars)
+ * @method string exportRegistrants(array|object $params = [], array $headers = []) POST webinar/registrants/export (Webinars)
+ * @method array listWebinarPayments(array|object $params = [], array $headers = []) POST webinar/payments/list (Webinars)
+ * @method array listParticipants(array|object $params = [], array $headers = []) POST webinar/participants/list (Webinars)
+ * @method array addParticipant(array|object $params = [], array $headers = []) POST webinar/participants/add (Webinars)
+ * @method array updateParticipant(array|object $params = [], array $headers = []) POST webinar/participants/update (Webinars)
+ * @method array removeParticipant(array|object $params = [], array $headers = []) POST webinar/participants/remove (Webinars)
  * @method array meetingAnalyticsV13(array|object $params = [], array $headers = []) POST api/v1.3/customer/meeting_analytics (Analytics)
  */
 class MeetHourClient
@@ -226,15 +243,17 @@ class MeetHourClient
      * Any endpoint by name, flat on the client: $client->scheduleMeeting([...]).
      *
      * @param array<int, mixed> $arguments
-     * @return array<string, mixed>
+     * @return array<string, mixed>|string A string for the endpoints that return text (exportRegistrants).
      */
-    public function __call(string $name, array $arguments): array
+    public function __call(string $name, array $arguments)
     {
         if (!isset(Endpoints::ALL[$name])) {
             throw new \BadMethodCallException(sprintf('Call to undefined method %s::%s()', static::class, $name));
         }
+        $params = isset($arguments[0]) ? $arguments[0] : [];
+        $headers = isset($arguments[1]) ? $arguments[1] : [];
 
-        return $this->call($name, isset($arguments[0]) ? $arguments[0] : [], isset($arguments[1]) ? $arguments[1] : []);
+        return $this->returnsText(Endpoints::ALL[$name]) ? $this->callText($name, $params, $headers) : $this->call($name, $params, $headers);
     }
 
     public function getAccessToken(): ?string
@@ -299,6 +318,38 @@ class MeetHourClient
      * @throws MeetHourException
      */
     public function call(string $endpoint, $params = [], array $headers = []): array
+    {
+        if ($this->returnsText($this->definition($endpoint))) {
+            throw new MeetHourException(sprintf('The "%s" endpoint returns text: use callText() or the %s() method.', $endpoint, $endpoint));
+        }
+        $result = $this->execute($endpoint, $params, $headers);
+
+        return is_array($result) ? $result : [];
+    }
+
+    /**
+     * Calls an endpoint that returns text instead of JSON (exportRegistrants: CSV) and returns the body as it came.
+     * Errors are thrown as for call().
+     *
+     * @param array<string, mixed>|object $params
+     * @param array<string, string>       $headers
+     * @throws MeetHourException
+     */
+    public function callText(string $endpoint, $params = [], array $headers = []): string
+    {
+        if (!$this->returnsText($this->definition($endpoint))) {
+            throw new MeetHourException(sprintf('The "%s" endpoint returns JSON: use call() or the %s() method.', $endpoint, $endpoint));
+        }
+
+        return (string) $this->execute($endpoint, $params, $headers);
+    }
+
+    /**
+     * @param array<string, mixed>|object $params
+     * @param array<string, string>       $headers
+     * @return array<string, mixed>|string
+     */
+    private function execute(string $endpoint, $params, array $headers)
     {
         $definition = $this->definition($endpoint);
         $body = $this->normalizeParams($params);
@@ -389,7 +440,7 @@ class MeetHourClient
     }
 
     /**
-     * @return array{module: string, http: string, path: string, versioned: bool, auth: bool, required: string[], optional: string[]}
+     * @return array{module: string, http: string, path: string, versioned: bool, auth: bool, required: string[], optional: string[], multipart?: string[], response?: string}
      */
     private function definition(string $endpoint): array
     {
@@ -398,6 +449,12 @@ class MeetHourClient
         }
 
         return Endpoints::ALL[$endpoint];
+    }
+
+    /** @param array<string, mixed> $definition */
+    private function returnsText(array $definition): bool
+    {
+        return isset($definition['response']) && $definition['response'] === 'text';
     }
 
     private function canRefresh(): bool
@@ -448,12 +505,13 @@ class MeetHourClient
      * @param array<string, mixed> $body
      * @param array<string, mixed> $pathParams
      * @param array<string, string> $headers
-     * @return array<string, mixed>
+     * @return array<string, mixed>|string
      */
-    private function send(string $endpoint, array $definition, array $body, array $pathParams, array $headers): array
+    private function send(string $endpoint, array $definition, array $body, array $pathParams, array $headers)
     {
+        $text = $this->returnsText($definition);
         $requestHeaders = [
-            'Accept' => 'application/json',
+            'Accept' => $text ? 'text/csv, text/plain, application/json' : 'application/json',
             'User-Agent' => $this->userAgent,
         ];
         if ($definition['auth'] && $this->accessToken !== null && $this->accessToken !== '') {
@@ -469,6 +527,8 @@ class MeetHourClient
             if ($body !== []) {
                 $options[RequestOptions::QUERY] = $body;
             }
+        } elseif (($files = $this->files($definition, $body)) !== []) {
+            $options[RequestOptions::MULTIPART] = Multipart::parts($body, $files);
         } else {
             // An empty JSON object, not [], so controllers that read $request->all() get an object.
             $options[RequestOptions::JSON] = $body === [] ? new \stdClass() : $body;
@@ -480,7 +540,45 @@ class MeetHourClient
             throw new MeetHourNetworkException('Could not reach the Meet Hour API: ' . $e->getMessage(), 0, $e);
         }
 
-        return $this->decode($response);
+        return $text ? $this->decodeText($response) : $this->decode($response);
+    }
+
+    /**
+     * The file fields of this endpoint that hold a file in $body (an empty value means "no file", not an upload).
+     *
+     * @param array<string, mixed> $definition
+     * @param array<string, mixed> $body
+     * @return array<string, Upload>
+     */
+    private function files(array $definition, array $body): array
+    {
+        $files = [];
+        foreach (isset($definition['multipart']) ? $definition['multipart'] : [] as $field) {
+            if (isset($body[$field]) && $body[$field] !== '' && $body[$field] !== false) {
+                $files[$field] = Upload::from($body[$field], $field);
+            }
+        }
+
+        return $files;
+    }
+
+    private function decodeText(ResponseInterface $response): string
+    {
+        $status = $response->getStatusCode();
+        $raw = (string) $response->getBody();
+        if ($status >= 400) {
+            $decoded = json_decode($raw, true);
+            throw new MeetHourApiException($status, is_array($decoded) ? $decoded : null, $raw);
+        }
+        // A JSON body with success false (the webinar isn't found, the plan lacks webinars) is an error, not a CSV.
+        if (stripos($response->getHeaderLine('Content-Type'), 'json') !== false) {
+            $decoded = json_decode($raw, true);
+            if (is_array($decoded) && array_key_exists('success', $decoded) && $decoded['success'] === false) {
+                throw new MeetHourApiException($status, $decoded, $raw);
+            }
+        }
+
+        return $raw;
     }
 
     /**

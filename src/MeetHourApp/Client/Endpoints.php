@@ -10,7 +10,7 @@ final class Endpoints
 {
     public const API_VERSION = 'v1.2';
 
-    /** @var array<string, array{module: string, http: string, path: string, versioned: bool, auth: bool, required: string[], optional: string[]}> */
+    /** @var array<string, array{module: string, http: string, path: string, versioned: bool, auth: bool, required: string[], optional: string[], multipart?: string[], response?: string}> */
     public const ALL = [
         'login' => ['module' => 'auth', 'http' => 'POST', 'path' => 'oauth/token', 'versioned' => false, 'auth' => false, 'required' => ['client_id', 'client_secret', 'username', 'password'], 'optional' => ['grant_type', 'scope']],
         'refreshToken' => ['module' => 'auth', 'http' => 'POST', 'path' => 'oauth/token', 'versioned' => false, 'auth' => false, 'required' => ['client_id', 'client_secret', 'refresh_token'], 'optional' => ['grant_type', 'scope']],
@@ -105,13 +105,26 @@ final class Endpoints
         'oneDriveAuth' => ['module' => 'storage', 'http' => 'POST', 'path' => 'customer/onedriveauth', 'versioned' => true, 'auth' => true, 'required' => ['code', 'code_verifier', 'grant_type', 'redirect_uri', 'refresh_token'], 'optional' => ['scope']],
         'logoutCloudProviders' => ['module' => 'storage', 'http' => 'POST', 'path' => 'customer/logoutCloudProviders', 'versioned' => true, 'auth' => true, 'required' => ['provider'], 'optional' => []],
         'saveVoiceClonePreference' => ['module' => 'account', 'http' => 'POST', 'path' => 'customer/saveVoiceClonepreference', 'versioned' => true, 'auth' => true, 'required' => ['voiceClone'], 'optional' => []],
-        'scheduleWebinar' => ['module' => 'webinars', 'http' => 'POST', 'path' => 'webinar/schedule', 'versioned' => true, 'auth' => true, 'required' => ['startAt', 'endAt'], 'optional' => ['room', 'meeting_id', 'topic', 'title', 'agenda', 'passcode', 'timezone', 'options', 'people', 'setup', 'visitorsToggleMode', 'videoSource', 'videoUrl', 'videoSecureId', 'durationSec', 'loop', 'waitingText', 'waitingVideoUrl', 'breakText', 'breakVideoUrl']],
+        'scheduleWebinar' => ['module' => 'webinars', 'http' => 'POST', 'path' => 'webinar/schedule', 'versioned' => true, 'auth' => true, 'required' => ['startAt', 'endAt'], 'optional' => ['room', 'meeting_id', 'topic', 'title', 'agenda', 'passcode', 'timezone', 'options', 'people', 'setup', 'visitorsToggleMode', 'videoSource', 'videoUrl', 'videoSecureId', 'durationSec', 'loop', 'waitingText', 'waitingVideoUrl', 'breakText', 'breakVideoUrl', 'registration', 'notify']],
         'viewWebinar' => ['module' => 'webinars', 'http' => 'POST', 'path' => 'webinar/view', 'versioned' => true, 'auth' => true, 'required' => ['room'], 'optional' => []],
         'listWebinars' => ['module' => 'webinars', 'http' => 'POST', 'path' => 'webinar/list', 'versioned' => true, 'auth' => true, 'required' => [], 'optional' => []],
         'deleteWebinar' => ['module' => 'webinars', 'http' => 'POST', 'path' => 'webinar/delete', 'versioned' => true, 'auth' => true, 'required' => ['room'], 'optional' => []],
         'webinarToken' => ['module' => 'webinars', 'http' => 'POST', 'path' => 'webinar/token', 'versioned' => true, 'auth' => true, 'required' => ['room'], 'optional' => ['role', 'name', 'email', 'user_id', 'initial_destination']],
         'createRegistrant' => ['module' => 'webinars', 'http' => 'POST', 'path' => 'webinar/registrants/create', 'versioned' => true, 'auth' => true, 'required' => ['room', 'email', 'first_name'], 'optional' => ['last_name', 'phone', 'org', 'job_title', 'country', 'answers']],
         'listRegistrants' => ['module' => 'webinars', 'http' => 'POST', 'path' => 'webinar/registrants/list', 'versioned' => true, 'auth' => true, 'required' => ['room'], 'optional' => ['search', 'limit', 'offset']],
+        'viewRegistration' => ['module' => 'webinars', 'http' => 'POST', 'path' => 'webinar/registration/view', 'versioned' => true, 'auth' => true, 'required' => [], 'optional' => ['room', 'meeting_id']],
+        'updateRegistration' => ['module' => 'webinars', 'http' => 'POST', 'path' => 'webinar/registration/update', 'versioned' => true, 'auth' => true, 'required' => [], 'optional' => ['room', 'meeting_id', 'mode', 'open', 'external_url', 'capacity', 'closes_at', 'fields', 'questions', 'highlights', 'show_speakers', 'show_host', 'show_seats_left', 'landing', 'price', 'reminders', 'remove_banner', 'banner'], 'multipart' => ['banner']],
+        'uploadRegistrationMedia' => ['module' => 'webinars', 'http' => 'POST', 'path' => 'webinar/registration/media', 'versioned' => true, 'auth' => true, 'required' => ['kind', 'file'], 'optional' => ['room', 'meeting_id'], 'multipart' => ['file']],
+        'viewRegistrant' => ['module' => 'webinars', 'http' => 'POST', 'path' => 'webinar/registrants/view', 'versioned' => true, 'auth' => true, 'required' => [], 'optional' => ['room', 'meeting_id', 'registrant_id', 'email']],
+        'deleteRegistrants' => ['module' => 'webinars', 'http' => 'POST', 'path' => 'webinar/registrants/delete', 'versioned' => true, 'auth' => true, 'required' => [], 'optional' => ['room', 'meeting_id', 'registrant_id', 'email', 'registrant_ids']],
+        'resendRegistrantEmail' => ['module' => 'webinars', 'http' => 'POST', 'path' => 'webinar/registrants/resend', 'versioned' => true, 'auth' => true, 'required' => [], 'optional' => ['room', 'meeting_id', 'registrant_id', 'email']],
+        'importRegistrants' => ['module' => 'webinars', 'http' => 'POST', 'path' => 'webinar/registrants/import', 'versioned' => true, 'auth' => true, 'required' => [], 'optional' => ['room', 'meeting_id', 'registrants', 'contact_group_id']],
+        'exportRegistrants' => ['module' => 'webinars', 'http' => 'POST', 'path' => 'webinar/registrants/export', 'versioned' => true, 'auth' => true, 'required' => [], 'optional' => ['room', 'meeting_id'], 'response' => 'text'],
+        'listWebinarPayments' => ['module' => 'webinars', 'http' => 'POST', 'path' => 'webinar/payments/list', 'versioned' => true, 'auth' => true, 'required' => [], 'optional' => ['room', 'meeting_id']],
+        'listParticipants' => ['module' => 'webinars', 'http' => 'POST', 'path' => 'webinar/participants/list', 'versioned' => true, 'auth' => true, 'required' => [], 'optional' => ['room', 'meeting_id']],
+        'addParticipant' => ['module' => 'webinars', 'http' => 'POST', 'path' => 'webinar/participants/add', 'versioned' => true, 'auth' => true, 'required' => ['name', 'role'], 'optional' => ['room', 'meeting_id', 'email', 'initial_destination', 'id', 'notify']],
+        'updateParticipant' => ['module' => 'webinars', 'http' => 'POST', 'path' => 'webinar/participants/update', 'versioned' => true, 'auth' => true, 'required' => [], 'optional' => ['room', 'meeting_id', 'participant_id', 'email', 'role', 'initial_destination', 'name', 'notify']],
+        'removeParticipant' => ['module' => 'webinars', 'http' => 'POST', 'path' => 'webinar/participants/remove', 'versioned' => true, 'auth' => true, 'required' => [], 'optional' => ['room', 'meeting_id', 'participant_id', 'email', 'notify']],
         'meetingAnalyticsV13' => ['module' => 'analytics', 'http' => 'POST', 'path' => 'api/v1.3/customer/meeting_analytics', 'versioned' => false, 'auth' => true, 'required' => ['meeting_id'], 'optional' => ['date']],
     ];
 }
