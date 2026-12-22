@@ -15,7 +15,8 @@ class EditMeeting
   public ?int $is_recurring;
   public ?string $recurring_type;
   public ?int $repeat_interval;
-  public ?int $weeklyWeekDays;
+  /** @var int[]|null Weekdays for weekly recurrence (an array, as the API expects). */
+  public $weeklyWeekDays;
   public ?string $monthlyBy;
   public ?string $monthlyByDay;
   public ?string $monthlyByWeekdayIndex;

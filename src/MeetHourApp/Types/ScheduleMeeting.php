@@ -33,7 +33,8 @@ class ScheduleMeeting
   public ?int $repeat_interval;
   public int $send_calendar_invite;
   public string $timezone;
-  public ?int $weeklyWeekDays;
+  /** @var int[]|null Weekdays for weekly recurrence (an array, as the API expects). */
+  public $weeklyWeekDays;
 
   public ?int $enable_visitors_mode;
   public ?string $visitors_toggle_mode;

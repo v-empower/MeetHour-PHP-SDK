@@ -132,6 +132,9 @@ final class MeetHourClientTest extends TestCase
         $meeting = new ScheduleMeeting('Weekly sync', '123456', '10:00', 'AM', '25-12-2026', 'UTC');
         $meeting->enable_visitors_mode = 1;
         $meeting->extra = ['send_calendar_invite' => 1];
+        $meeting->is_recurring = 1;
+        $meeting->recurring_type = 'weekly';
+        $meeting->weeklyWeekDays = [1, 3];
 
         $client->meetings->scheduleMeeting($meeting);
 
@@ -141,6 +144,7 @@ final class MeetHourClientTest extends TestCase
         $this->assertSame(0, $body['duration_min']);
         $this->assertSame(1, $body['enable_visitors_mode']);
         $this->assertSame(1, $body['send_calendar_invite']);
+        $this->assertSame([1, 3], $body['weeklyWeekDays']);
     }
 
     public function testMissingRequiredFieldsAreReportedBeforeSending(): void
