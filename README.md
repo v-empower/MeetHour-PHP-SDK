@@ -28,8 +28,9 @@ Meet Hour is 100% free video conference solution with End to End Encrypted and m
 2. API Documentation Link - https://docs.v-empower.com/docs/MeetHour-API/
 
 ### Pre-requisites
-1. Go to meethour.io and signup for Developer or Higher plan. Currently we offer 28 days free trial.
+1. Go to meethour.io and signup for Developer or Higher plan. The API trial is 2 days without a card, or 5 days if you add a card.
 2. Later go to Developer menu and be ready to use the credentials in this SDK below.
+3. PHP 7.4 or later, with Composer.
 
 
 ## Install (Works with Laravel & CodeIgnitor Also)
@@ -61,7 +62,6 @@ require('./vendor/meethour/php-sdk/src/autoload.php');
      $scheduleBody = new ScheduleMeeting("Quick Meeting", "123456", date('h:i'), 'PM', date('d-m-Y'), 'Asia/Kolkata');  // You can give 
      $response = $meetHourApiService->scheduleMeeting($loginResponse->access_token, $scheduleBody);
      var_dump($response);
-     $test = new ViewMeeting($meeting_id);
      $response = $meetHourApiService->timezone($loginResponse->access_token);
      var_dump($response);
 
@@ -94,7 +94,7 @@ Important points:
             public ?string $username;
         }
         $body = new Login($client_id, $client_secret, $grant_type, $username, $password);
-        MHApiServices.login($body);
+        (new MHApiService())->login($body);
     ```
    => You have to pass respective values in the argument section. Hence, to get desired response.
 
@@ -136,7 +136,7 @@ Important points:
         }
 
         $body = new ScheduleMeeting($meeting_name, $passcode, $meeting_time, $meeting_meridiem, $meeting_date, $timezone);
-        MHApiServices.scheduleMeeting($token, $body);
+        MHApiService::scheduleMeeting($token, $body);
             
     ```
 
@@ -151,14 +151,14 @@ Important points:
         }
 
         $body = new GenerateJwt($meeting_id);
-        MHApiServices.generateJwt($token, $body);
+        MHApiService::generateJwt($token, $body);
     ```
 
 
 4. To fetch User Details: => https://docs.v-empower.com/docs/MeetHour-API/ff9d0e37d9191-user-details
 
     ```
-        MHApiServices.userDetails($token);
+        MHApiService::userDetails($token);
     ```
 
 5. To fetch access Token using Refresh Token: => https://docs.v-empower.com/docs/MeetHour-API/d851be1af9804-get-access-token-using-refresh-token
@@ -172,32 +172,13 @@ Important points:
         }
 
         $body = new RefreshToken($client_id, $client_secret, $refresh_token);
-        MHApiServices.getRefreshToken($token, $body);
+        MHApiService::getRefreshToken($token, $body);
     ```
 
 6. To add a contact in Meet Hour database: => https://docs.v-empower.com/docs/MeetHour-API/bd1e416413e8c-add-contact
 
     ```
-        class ContactsList {
-            public ?int $limit;
-            public ?int $page;
-            public ?int $exclude_hosts;
-        }
-
-        $body = new ContactsList();
-        MHApiServices.contactList($token, $body);
-    ```
-
-7. To get Timezones of various countries: => https://docs.v-empower.com/docs/MeetHour-API/c688c29bce9b9-timezone-list
-
-    ```
-        MHApiServices.timezone($token);
-    ```
-
-8. To get list of all the contacts in your Meet Hour account: => https://api.meethour.io/api/{version}/customer/contacts
-
-    ```
-        class ContactsList {
+        class AddContact {
             public string $email;
             public string $firstname;
             public ?string $country_code;
@@ -207,15 +188,34 @@ Important points:
             public ?string $phone;
         }
 
-        $body = new ContactsList($email, $first_name);
-        MHApiServices.ContactsList($token, $body);
+        $body = new AddContact($email, $firstname);
+        MHApiService::addContact($token, $body);
+    ```
 
+7. To get Timezones of various countries: => https://docs.v-empower.com/docs/MeetHour-API/c688c29bce9b9-timezone-list
+
+    ```
+        MHApiService::timezone($token);
+    ```
+
+8. To get list of all the contacts in your Meet Hour account: => https://api.meethour.io/api/{version}/customer/contacts
+
+    ```
+        class ContactsList {
+            public ?int $limit;
+            public ?int $page;
+            public ?int $exclude_hosts;
+        }
+
+        $body = new ContactsList();
+        MHApiService::contactsList($token, $body);
     ```
 
 9. To make changes in the existing contact details: => https://docs.v-empower.com/docs/MeetHour-API/28cae9187d215-edit-contact
 
-       ```
+    ```
         class EditContact {
+            public int $contact_id;
             public string $email;
             public string $firstname;
             public ?string $country_code;
@@ -226,9 +226,8 @@ Important points:
         }
 
         $body = new EditContact($contact_id, $firstname, $email);
-        MHApiServices.editContact($token, $body);
-
-        ``` 
+        MHApiService::editContact($token, $body);
+    ```
 
 10. To get Upcoming Meetings: => https://docs.v-empower.com/docs/MeetHour-API/31df88388416d-upcoming-meetings
 
@@ -240,18 +239,18 @@ Important points:
         }
 
         $body = new UpcomingMeetings();
-        MHApiServices.upcomingMeetings($token, $body);
+        MHApiService::upcomingMeetings($token, $body);
     ```
 
 11. To archive a meeting: => https://docs.v-empower.com/docs/MeetHour-API/1dd64523cc6bf-archive-meeting
 
     ```
         class ArchiveMeeting {
-            public string $id;
+            public string $meeting_id;
         }
 
-        $body = new ArchiveMeeting($id);
-        MHApiServices.archiveMeeting($token, $body);
+        $body = new ArchiveMeeting($meeting_id);
+        MHApiService::archiveMeeting($token, $body);
     ```
 
 12. To get the details of a missed meeting: => https://docs.v-empower.com/docs/MeetHour-API/92998e2dda102-missed-meetings
@@ -264,7 +263,7 @@ Important points:
         }
 
         $body = new MissedMeetings();
-        MHApiServices.missedMeetings($token, $body);
+        MHApiService::missedMeetings($token, $body);
     ```
 
 13. To get completed meetings: => https://docs.v-empower.com/docs/MeetHour-API/aa9ef6a678250-completed-meetings
@@ -277,7 +276,7 @@ Important points:
         }
 
         $body = new CompletedMeetings();
-        MHApiServices.completedMeetings($token, $body);
+        MHApiService::completedMeetings($token, $body);
     ```
 
 14. To edit an existing meeting: => https://docs.v-empower.com/docs/MeetHour-API/5dedde36380b4-meeting-edit-meeting
@@ -319,7 +318,7 @@ Important points:
         }
 
         $body = new EditMeeting($meeting_id);
-        MHApiServices.editMeeting($token, $body);
+        MHApiService::editMeeting($token, $body);
     ```
 
 15. To view a meeting: => https://docs.v-empower.com/docs/MeetHour-API/7e9a0a1e0da7f-meeting-view-meeting
@@ -330,7 +329,7 @@ Important points:
         }
 
         $body = new ViewMeeting($meeting_id);
-        MHApiServices.viewMeeting($token, $body);
+        MHApiService::viewMeeting($token, $body);
     ```
 
 16. To get all the recordings list: => https://docs.v-empower.com/docs/MeetHour-API/ce7c4fd8cae7e-recording-list
@@ -344,9 +343,89 @@ Important points:
         }
 
         $body = new RecordingsList();
-        MHApiServices.recordingsList($token, $body);
+        MHApiService::recordingsList($token, $body);
     ```
 
+
+17. To delete a meeting: => https://docs.v-empower.com/docs/MeetHour-API/
+
+    ```
+        class DeleteMeeting {
+            public string $meeting_id;
+        }
+
+        $body = new DeleteMeeting($meeting_id);
+        MHApiService::deleteMeeting($token, $body);
+    ```
+
+18. To delete a contact: => https://docs.v-empower.com/docs/MeetHour-API/
+
+    ```
+        class DeleteContact {
+            public int $contact_id;
+        }
+
+        $body = new DeleteContact($contact_id);
+        MHApiService::deleteContact($token, $body);
+    ```
+
+19. To get a single recording: => https://docs.v-empower.com/docs/MeetHour-API/
+
+    ```
+        class GetSingleRecording {
+            public int $recording_id;
+        }
+
+        $body = new GetSingleRecording($recording_id);
+        MHApiService::getSingleRecording($token, $body);
+    ```
+
+20. To delete a recording: => https://docs.v-empower.com/docs/MeetHour-API/
+
+    ```
+        class DeleteRecording {
+            public int $recording_id;
+        }
+
+        $body = new DeleteRecording($recording_id);
+        MHApiService::deleteRecording($token, $body);
+    ```
+
+### Errors
+
+Every method returns the decoded JSON response. When the API answers with an HTTP error (4xx / 5xx), the
+method returns the error body the API sent (for example an object with `success` = false and `message`);
+if that body is not JSON you get an object with `success` = false, `status_code`, `message` and `body`.
+Nothing is printed to the page.
+
+If the API cannot be reached (DNS, timeout, connection refused), a `MeetHourApp\Exceptions\MHApiException`
+is thrown. To get an exception for HTTP errors too, call once:
+
+    ```
+        use MeetHourApp\Exceptions\MHApiException;
+
+        MHApiService::throwOnHttpErrors(true);
+        try {
+            $meeting = MHApiService::viewMeeting($token, new ViewMeeting($meeting_id));
+        } catch (MHApiException $e) {
+            $e->getStatusCode();   // e.g. 401, or null if no response was received
+            $e->getResponseBody(); // decoded error body
+        }
+    ```
+
+### Access token
+
+`login()` and `getRefreshToken()` save the access token they receive. Pass `''` as the token to any method
+to use the saved one, read it with `MHApiService::getAccessToken()`, or set one you stored yourself (for
+example in your session or cache) with `MHApiService::setAccessToken($token)`. The saved token lives for
+the current PHP request only.
+
+### Tests
+
+    ```
+        composer install
+        composer test
+    ```
 
 # Library & SDK
 

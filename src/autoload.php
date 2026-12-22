@@ -1,4 +1,5 @@
 <?php
+require_once(__DIR__ .'/MeetHourApp/Exceptions/MHApiException.php');
 require_once(__DIR__ .'/MeetHourApp/Services/MHApiService.php');
 require_once(__DIR__ .'/MeetHourApp/Services/MHApiServiceProvider.php');
 require_once(__DIR__ .'/MeetHourApp/Types/Login.php');

@@ -2,8 +2,10 @@
 namespace MeetHourApp\Services;
 
 use GuzzleHttp\Client;
+use GuzzleHttp\HandlerStack;
 use \GuzzleHttp\Exception\GuzzleException;
 use \GuzzleHttp\RequestOptions;
+use MeetHourApp\Exceptions\MHApiException;
 use MeetHourApp\Types\ScheduleMeeting;
 use MeetHourApp\Types\AddContact;
 use MeetHourApp\Types\DeleteContact;
@@ -28,13 +30,54 @@ class MHApiService {
     private const API_VERSION = 'v1.2';
 
     private $httpClient ;
-    private static $accessToken;
+
+    /** @var string|null Access token from the last successful login() or getRefreshToken() call. */
+    private static $accessToken = null;
+
+    /** @var bool When true, HTTP error responses throw MHApiException instead of being returned. */
+    private static $throwOnHttpErrors = false;
+
+    /** @var callable|null Optional Guzzle handler (used by the tests to mock the API). */
+    private static $httpHandler = null;
 
     public function __construct($baseUrl = 'https://api.meethour.io') {
         self::$BASE_URL = $baseUrl;
         $this->httpClient = new Client([
             'base_uri' => self::$BASE_URL
         ]);
+    }
+
+    /**
+     * getAccessToken(): The access token saved by the last successful login() or getRefreshToken() call.
+     * Methods called with an empty token ('') use this saved token.
+     * @return string|null
+     */
+    public static function getAccessToken(): ?string {
+        return self::$accessToken;
+    }
+
+    /**
+     * setAccessToken(): Save an access token (for example one kept in your session or cache)
+     * so that methods called with an empty token ('') use it.
+     */
+    public static function setAccessToken(?string $token): void {
+        self::$accessToken = ($token === '') ? null : $token;
+    }
+
+    /**
+     * throwOnHttpErrors(): By default an HTTP error response (4xx / 5xx) is returned as the decoded
+     * error body (for example an object with success = false and message). Pass true to throw
+     * MHApiException instead.
+     */
+    public static function throwOnHttpErrors(bool $throw = true): void {
+        self::$throwOnHttpErrors = $throw;
+    }
+
+    /**
+     * setHttpHandler(): Use a custom Guzzle handler, for example a MockHandler in tests. Pass null to reset.
+     */
+    public static function setHttpHandler(?callable $handler): void {
+        self::$httpHandler = $handler;
     }
 
     private static function apiEndpointUrl(string $endpoint): string {
@@ -96,8 +139,10 @@ class MHApiService {
 
         $headers = [
             'Content-Type' => 'application/json',
-            'Authorization' => 'Bearer ' . $token,
         ];
+        if ($token !== '') {
+            $headers['Authorization'] = 'Bearer ' . $token;
+        }
 
         if(isset($additional_headers) && is_array($additional_headers) && count($additional_headers)>0) {
             foreach($additional_headers as $key => $value)
@@ -111,42 +156,78 @@ class MHApiService {
 
     /**
      * postFetch() : For making Post HTTP Methods via Guzzle HTTP Client
-     * @param string $token endpoint End Point types.
+     * @param string $token access token; '' uses the token saved by login() / getRefreshToken(), if any.
      * @param string $endpoint  endpoint End Point types.
      * @param array  $body API call body.
      * @param array $pathParam  endpoint End Point types.
-     * @return mixed response data that we get from API
+     * @return mixed response data that we get from API. For an HTTP error (4xx / 5xx) this is the decoded
+     *               error body (or an object with success = false, status_code and message when the body is
+     *               not JSON), unless throwOnHttpErrors(true) was called.
+     * @throws MHApiException when the API cannot be reached, or on an HTTP error after throwOnHttpErrors(true).
     **/
-         private static function postFetch(string $token, string $endpoint, array $body, array $pathParam = [],  array $additional_headers=[]) {
+    private static function postFetch(string $token, string $endpoint, array $body, array $pathParam = [],  array $additional_headers=[], bool $useSavedToken = true) {
         $constructedUrl = self::substitutePathParameter(
             self::apiEndpointUrl($endpoint),
             $pathParam
         );
+        if ($token === '' && $useSavedToken && self::$accessToken !== null) {
+            $token = self::$accessToken;
+        }
+        $clientOptions = [];
+        if (self::$httpHandler !== null) {
+            $clientOptions['handler'] = HandlerStack::create(self::$httpHandler);
+        }
         try {
-            $client = new Client();
+            $client = new Client($clientOptions);
             $response = $client->post($constructedUrl, [
                 'headers' => self::getHeaders($token, $additional_headers),
-                'json' => $body
+                'json' => $body,
+                'http_errors' => false,
             ]);
-            if ($response->getStatusCode() >= 400 && $response->getStatusCode() < 600) {
-                echo 'Bad response from server.', $response->getBody();
-                return null;
-            }
-            return json_decode($response->getBody());
-        } catch (\Exception $error) {
-            echo $error;
+        } catch (GuzzleException $error) {
+            throw new MHApiException('Meet Hour API request failed: ' . $error->getMessage(), null, null, $error);
         }
+
+        $statusCode = $response->getStatusCode();
+        $rawBody = (string) $response->getBody();
+        $decoded = json_decode($rawBody);
+
+        if ($statusCode >= 400) {
+            if (self::$throwOnHttpErrors) {
+                $message = (is_object($decoded) && isset($decoded->message) && is_string($decoded->message))
+                    ? $decoded->message
+                    : 'HTTP ' . $statusCode . ' ' . $response->getReasonPhrase();
+                throw new MHApiException('Meet Hour API error: ' . $message, $statusCode, $decoded ?? $rawBody);
+            }
+            if ($decoded === null) {
+                return (object) [
+                    'success' => false,
+                    'status_code' => $statusCode,
+                    'message' => 'HTTP ' . $statusCode . ' ' . $response->getReasonPhrase(),
+                    'body' => $rawBody,
+                ];
+            }
+        }
+        return $decoded;
+    }
+
+    private static function saveAccessToken($response) {
+        if (is_object($response) && isset($response->access_token) && is_string($response->access_token) && $response->access_token !== '') {
+            self::$accessToken = $response->access_token;
+        }
+        return $response;
     }
 
 
     /**
      * login(): To authenticate and login to get access token
      * @param Login $loginObject Grant Type. Accepts "password"
-     * @return mixed response data that we get from API.
+     * @return mixed response data that we get from API. On success the access token is also saved
+     *               (see getAccessToken()), so later calls can pass '' as the token.
      */
     public function login(Login $loginObject) {
         $body = $loginObject->prepare();
-        return self::postFetch('', 'login', $body);
+        return self::saveAccessToken(self::postFetch('', 'login', $body, [], [], false));
     }
 
     /**
@@ -157,7 +238,7 @@ class MHApiService {
      */
     public static function getRefreshToken(string $token, RefreshToken $refreshTokenObject, array $additional_headers=[]) {
         $body = $refreshTokenObject->prepare();
-        return self::postFetch($token, 'refresh_token', $body, [], $additional_headers);
+        return self::saveAccessToken(self::postFetch($token, 'refresh_token', $body, [], $additional_headers));
     }
 
     /**
