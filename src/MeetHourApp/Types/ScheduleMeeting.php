@@ -35,6 +35,17 @@ class ScheduleMeeting
   public string $timezone;
   public ?int $weeklyWeekDays;
 
+  public ?int $enable_visitors_mode;
+  public ?string $visitors_toggle_mode;
+  public ?int $visitors_auto_promote;
+  public ?int $allow_join_before;
+  public ?int $show_in_portal;
+  public ?int $subscription_id;
+  public ?array $ghostusers;
+  public ?array $meeting_settings;
+  /** @var array<string, mixed> Any other API field, sent as is (overrides the properties above). */
+  public array $extra = [];
+
   public function __construct(
     string $meeting_name,
     string $passcode,
@@ -43,11 +54,19 @@ class ScheduleMeeting
     string $meeting_date,
     string $timezone
   ) {
+    $this->enable_visitors_mode = null;
+    $this->visitors_toggle_mode = null;
+    $this->visitors_auto_promote = null;
+    $this->allow_join_before = null;
+    $this->show_in_portal = null;
+    $this->subscription_id = null;
+    $this->ghostusers = null;
+    $this->meeting_settings = null;
     $this->agenda = null;
     $this->attend = null;
     $this->default_recording_storage = "Dropbox";
-    $this->duration_hr = null;
-    $this->duration_min = null;
+    $this->duration_hr = 1; // the API requires a duration; one hour unless set
+    $this->duration_min = 0;
     $this->enable_pre_registration = null;
     $this->endBy = null;
     $this->end_date_time = null;
@@ -109,12 +128,21 @@ class ScheduleMeeting
       "send_calendar_invite" => $this->send_calendar_invite,
       "timezone" => $this->timezone,
       "weeklyWeekDays" => $this->weeklyWeekDays,
+      "enable_visitors_mode" => $this->enable_visitors_mode,
+      "visitors_toggle_mode" => $this->visitors_toggle_mode,
+      "visitors_auto_promote" => $this->visitors_auto_promote,
+      "allow_join_before" => $this->allow_join_before,
+      "show_in_portal" => $this->show_in_portal,
+      "subscription_id" => $this->subscription_id,
+      "ghostusers" => $this->ghostusers,
+      "meeting_settings" => $this->meeting_settings,
     ];
     foreach ($scheduleMeetingProperties as $key => $value) {
       if ($value === null) {
         unset($scheduleMeetingProperties[$key]);
       }
     }
+    $scheduleMeetingProperties = array_merge($scheduleMeetingProperties, $this->extra);
     return $scheduleMeetingProperties;
   }
 }

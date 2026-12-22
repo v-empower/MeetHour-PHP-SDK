@@ -22,7 +22,14 @@ use MeetHourApp\Types\RecordingsList;
 use MeetHourApp\Types\RefreshToken;
 use MeetHourApp\Types\UpcomingMeetings;
 use MeetHourApp\Types\ViewMeeting;
+use MeetHourApp\Client\MeetHourClient;
 
+/**
+ * The original static-style service, kept so existing code keeps working.
+ *
+ * @deprecated since 1.2.0: use MeetHourApp\Client\MeetHourClient, which covers every v1.2 endpoint, keeps its base
+ *             URL and tokens per instance and throws MeetHourException subclasses on errors.
+ */
 class MHApiService {
     private static $BASE_URL = 'https://api.meethour.io';
     private const API_VERSION = 'v1.2';
@@ -96,8 +103,12 @@ class MHApiService {
 
         $headers = [
             'Content-Type' => 'application/json',
-            'Authorization' => 'Bearer ' . $token,
+            'Accept' => 'application/json',
+            'User-Agent' => 'meethour-php-sdk/' . MeetHourClient::VERSION,
         ];
+        if ($token !== '') {
+            $headers['Authorization'] = 'Bearer ' . $token;
+        }
 
         if(isset($additional_headers) && is_array($additional_headers) && count($additional_headers)>0) {
             foreach($additional_headers as $key => $value)
@@ -117,7 +128,17 @@ class MHApiService {
      * @param array $pathParam  endpoint End Point types.
      * @return mixed response data that we get from API
     **/
-         private static function postFetch(string $token, string $endpoint, array $body, array $pathParam = [],  array $additional_headers=[]) {
+    /**
+     * postFetch(): POSTs a request and returns the decoded JSON body (stdClass), error responses included, so callers
+     * can read success/message. Returns null only when the API could not be reached; nothing is printed.
+     *
+     * @param string $token      access token to make API calls.
+     * @param string $endpoint   endpoint type.
+     * @param array  $body       API call body.
+     * @param array  $pathParam  path parameters.
+     * @return mixed response data that we get from API
+     */
+    private static function postFetch(string $token, string $endpoint, array $body, array $pathParam = [], array $additional_headers = []) {
         $constructedUrl = self::substitutePathParameter(
             self::apiEndpointUrl($endpoint),
             $pathParam
@@ -126,18 +147,26 @@ class MHApiService {
             $client = new Client();
             $response = $client->post($constructedUrl, [
                 'headers' => self::getHeaders($token, $additional_headers),
-                'json' => $body
+                'json' => $body === [] ? new \stdClass() : $body,
+                'timeout' => 30,
+                'http_errors' => false,
             ]);
-            if ($response->getStatusCode() >= 400 && $response->getStatusCode() < 600) {
-                echo 'Bad response from server.', $response->getBody();
-                return null;
-            }
-            return json_decode($response->getBody());
-        } catch (\Exception $error) {
-            echo $error;
+
+            return json_decode((string) $response->getBody());
+        } catch (GuzzleException $error) {
+            error_log('Meet Hour API request failed: ' . $error->getMessage());
+
+            return null;
         }
     }
 
+    /**
+     * A MeetHourClient for the same API base URL: the full API (every v1.2 endpoint), per-instance tokens and
+     * exceptions instead of null results.
+     */
+    public function client(array $options = []): MeetHourClient {
+        return new MeetHourClient($options + ['base_url' => self::$BASE_URL]);
+    }
 
     /**
      * login(): To authenticate and login to get access token

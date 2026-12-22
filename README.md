@@ -1,358 +1,342 @@
 # meethour/php-sdk
 
-Meet Hour PHP SDK with Composer, GuzzleHTTP and support for Laravel/CorePHP/CodeIgnitor.
+PHP SDK for the [Meet Hour](https://meethour.io) video conferencing API. It covers every public endpoint of API v1.2: meetings (including recurring occurrences), join tokens, contacts and groups, hosts, recordings and transcriptions, analytics, notifications, subscriptions and webinars. It also verifies webhook signatures.
 
-[Meet Hour - 100% free video conference solution](https://meethour.io)
-Meet Hour is 100% free video conference solution with End to End Encrypted and many other features such as lobby mode, Donor box & Click&Pledge Connect for fundraising, Video call recording, Youtube Live Stream etc.
+- PHP 7.4 or newer, Guzzle 7.
+- Works in plain PHP, Laravel (the service provider is auto-discovered), CodeIgniter, WordPress and any Composer project.
+- Example app: [MeetHour-Web-MobileSDKs / Web/PHP](https://github.com/v-empower/MeetHour-Web-MobileSDKs/tree/master/Web/PHP)
+- API reference: [docs.v-empower.com/docs/MeetHour-API](https://docs.v-empower.com/docs/MeetHour-API/)
 
-# Features: 
+## Before you start
 
-    ✅  Free Unlimited Time Group Video Conference
-    ✅  Upto 100 Participants Group Meeting
-    ✅  Free Video Conference Recording
-    ✅  YouTube Live Stream
-    ✅  Raise funds via Click&Pledge Connect & DonorBox
-    ✅  Virtual Background
-    ✅  Live Pad
-    ✅  Screensharing on Desktop & Mobile and many other features.
+1. Sign up at [meethour.io](https://meethour.io) on the Developer plan or higher.
+2. In the portal, open **Developers** and copy the **Client ID** and **Client Secret**.
+3. Keep them on your server (environment variables, config). Never send the client secret to a browser or a mobile app.
 
-# Try out one free session -
+## Install
 
-    1. Website - https://meethour.io
-    2. Android - https://bit.ly/2U239ll
-    3. iOS - https://apple.co/3k8Rpbn
-
-# MeetHour SDK Implementation - Steps
-
-1. SDK Example Link - https://github.com/v-empower/MeetHour-Web-MobileSDKs/tree/master/Web/PHP/CorePHP
-2. API Documentation Link - https://docs.v-empower.com/docs/MeetHour-API/
-
-### Pre-requisites
-1. Go to meethour.io and signup for Developer or Higher plan. Currently we offer 28 days free trial.
-2. Later go to Developer menu and be ready to use the credentials in this SDK below.
-
-
-## Install (Works with Laravel & CodeIgnitor Also)
-
-```
+```bash
 composer require meethour/php-sdk
-
-require('./vendor/autoload.php');
-
-require('./vendor/meethour/php-sdk/src/autoload.php');
-
 ```
 
-### Usage
-     Provide your credentials in the constructor of Login object and hit the login api to get your access token. Which will further be used for making rest of the api calls. 
+## Quick start
 
-     <?php
+```php
+<?php
+require __DIR__ . '/vendor/autoload.php';
 
-     require('./vendor/autoload.php');
-     require('./vendor/meethour/php-sdk/src/autoload.php');
+use MeetHourApp\Client\MeetHourClient;
+use MeetHourApp\Exceptions\MeetHourApiException;
+use MeetHourApp\Exceptions\MeetHourException;
 
-     use MeetHourApp\Services\MHApiService;
-     use MeetHourApp\Types\Login;
-     use MeetHourApp\Types\ScheduleMeeting;
+$client = new MeetHourClient([
+    'client_id' => getenv('MEETHOUR_CLIENT_ID'),
+    'client_secret' => getenv('MEETHOUR_CLIENT_SECRET'),
+]);
 
-     $meetHourApiService = new MHApiService();   
-     $login = new Login($client_id, $client_secret, $grant_type, $username, $password);
-     $loginResponse = $meetHourApiService->login($login);
-     $scheduleBody = new ScheduleMeeting("Quick Meeting", "123456", date('h:i'), 'PM', date('d-m-Y'), 'Asia/Kolkata');  // You can give 
-     $response = $meetHourApiService->scheduleMeeting($loginResponse->access_token, $scheduleBody);
-     var_dump($response);
-     $test = new ViewMeeting($meeting_id);
-     $response = $meetHourApiService->timezone($loginResponse->access_token);
-     var_dump($response);
+try {
+    // Signs in and keeps the access and refresh tokens on the client.
+    $client->login(['username' => getenv('MEETHOUR_USERNAME'), 'password' => getenv('MEETHOUR_PASSWORD')]);
 
-     ?>
+    $meeting = $client->meetings->scheduleMeeting([
+        'meeting_name' => 'Weekly sync',
+        'passcode' => '123456',
+        'meeting_date' => '24-12-2026',   // dd-mm-YYYY
+        'meeting_time' => '10:00',
+        'meeting_meridiem' => 'AM',
+        'duration_hr' => 1,
+        'duration_min' => 0,
+        'timezone' => 'Asia/Kolkata',
+        'send_calendar_invite' => 1,
+    ]);
+    $meetingId = $meeting['data']['meeting_id'];
 
+    // A JWT lets someone join the meeting as themselves (pass is_host = 1 for the host).
+    $jwt = $client->meetings->generateJwt(['meeting_id' => $meetingId, 'contact_id' => 42]);
+    echo $jwt['jwt'];
+} catch (MeetHourApiException $e) {
+    // The API refused the request: $e->getStatus(), $e->getApiCode(), $e->getMessage(), $e->getErrors()
+} catch (MeetHourException $e) {
+    // A required field was missing (MeetHourValidationException), or there was no connection (MeetHourNetworkException)
+}
+```
 
-#### MeetHourMeeting (Join Meeting )
+Every method takes an array of request fields (or a request object from `MeetHourApp\Types`) and returns the decoded JSON response as an array. Fields the SDK doesn't list are sent as they are, so new API fields work without an SDK update.
 
-We need to follow the Javascript SDK for Join Meetin Module - https://github.com/v-empower/MeetHour-Web-MobileSDKs/tree/master/Web/Javascript/Generic-Javascript
+### Client options
 
-## Example
+| Option | Default | |
+|---|---|---|
+| `client_id`, `client_secret` | – | Used by `login`, `refreshToken` and `forgotPassword` when the call doesn't pass them. |
+| `access_token` | – | Use a token you already have instead of calling `login`. |
+| `refresh_token` | – | With `client_id`/`client_secret`, an expired access token is refreshed once and the call is retried. |
+| `auto_refresh` | `true` | Set to `false` to turn off the retry above. |
+| `base_url` | `https://api.meethour.io` | |
+| `api_version` | `v1.2` | |
+| `timeout` | `30` | Seconds. |
+| `http_client` | new Guzzle client | Any `GuzzleHttp\ClientInterface`, for example one with your own middleware or proxy. |
 
-Install and run the project from the sample SDK from here - https://github.com/v-empower/MeetHour-Web-MobileSDKs/Web/PHP/CorePHP
+Each client keeps its own base URL and tokens, so one process can talk to several accounts.
 
-### API End Points Supported
+### Errors
 
-Important points:
-=> Instead of '{version}', you to pass our latest version whenever you call the given functions. Currently we are using v1.2 Same version applies to the below calls.
-=> In the token section, you need to pass the received access token which is received when login api is hit, for making further api calls.
-=> You can make API calls by passing required properties in the constructor. But, to meet special requirements you can set rest of the properties directly, according to your need. For more details go to https://docs.v-empower.com/docs/MeetHour-API then click on APIS section to get all the information related to each api call.
+All exceptions extend `MeetHourApp\Exceptions\MeetHourException`:
 
-1. To Get Access Token Endpoint : => https://docs.v-empower.com/docs/MeetHour-API/a44a7d7669f91-user-login-get-access-token
+- `MeetHourApiException`: HTTP 4xx/5xx, or HTTP 200 with `"success": false`. Has `getStatus()`, `getApiCode()`, `getMessage()`, `getErrors()` (validation errors by field), `getBody()` and `getRawBody()`.
+- `MeetHourValidationException`: a required field was missing, so nothing was sent. Has `getMissingFields()`.
+- `MeetHourNetworkException`: no answer (DNS, connection, TLS, timeout). The cause is in `getPrevious()`.
 
-    ```
-        class Login {
-            public ?string $client_id;
-            public ?string $client_secret;
-            public ?string $grant_type;
-            public ?string $password;
-            public ?string $username;
-        }
-        $body = new Login($client_id, $client_secret, $grant_type, $username, $password);
-        MHApiServices.login($body);
-    ```
-   => You have to pass respective values in the argument section. Hence, to get desired response.
+### Join a meeting
 
-2. To schedule a meeting: => https://docs.v-empower.com/docs/MeetHour-API/2de4b757a6312-meeting-schedule-meeting
+Generate the JWT on your server. Then open the conference with the [JavaScript SDK](https://github.com/v-empower/MeetHour-Web-MobileSDKs/tree/master/Web/Javascript/Generic-Javascript), or link to `https://meethour.io/<meeting_id>?mt=<jwt>`. Webinar role links (moderator, panelist, presenter, participant, visitor) come from `$client->webinars->webinarToken()`.
 
-    ```
-        class ScheduleMeeting {
-            public ?string $agenda;
-            public ?array $attend;
-            public string $default_recording_storage;
-            public ?int $duration_hr;
-            public ?int $duration_min;
-            public ?int $enable_pre_registration;
-            public ?string $endBy;
-            public ?string $end_date_time;
-            public ?int $end_times;
-            public ?array $groups;
-            public ?array $hostusers;
-            public ?string $instructions;
-            public ?int $is_recurring;
-            public ?int $is_show_portal;
-            public ?string $meeting_agenda;
-            public string $meeting_date;
-            public string $meeting_meridiem;
-            public string $meeting_name;
-            public string $meeting_time;
-            public ?string $meeting_topic;
-            public ?string $monthlyBy;
-            public ?string $monthlyByDay;
-            public ?string $monthlyByWeekday;
-            public ?string $monthlyByWeekdayIndex;
-            public ?array $options;
-            public string $passcode;
-            public ?string $recurring_type;
-            public ?int $repeat_interval;
-            public int $send_calendar_invite;
-            public string $timezone;
-            public ?int $weeklyWeekDays;
-        }
+### Webhooks
 
-        $body = new ScheduleMeeting($meeting_name, $passcode, $meeting_time, $meeting_meridiem, $meeting_date, $timezone);
-        MHApiServices.scheduleMeeting($token, $body);
-            
-    ```
+```php
+use MeetHourApp\Webhooks\Webhook;
 
-3. To Generate JWT Token Endpoint => https://docs.v-empower.com/docs/MeetHour-API/b7e3d0ab3906f-generate-jwt
-    
-    ```
-        class GenerateJwt {
-            public string $meeting_id;
-            public ?int $contact_id;
-            public ?object $ui_config;
-            public ?array $config;
-        }
+$raw = file_get_contents('php://input');
+try {
+    $event = Webhook::constructEvent($raw, $_SERVER['HTTP_X_SIGNATURE'] ?? null, getenv('MEETHOUR_WEBHOOK_SECRET'));
+} catch (\MeetHourApp\Exceptions\MeetHourException $e) {
+    http_response_code(400);
+    exit;
+}
 
-        $body = new GenerateJwt($meeting_id);
-        MHApiServices.generateJwt($token, $body);
-    ```
+switch ($event['event_type']) {
+    case Webhook::JOIN_MEETING:           /* $event['data'] */ break;
+    case Webhook::EXIT_MEETING:           break;
+    case Webhook::SAVE_MEETING_RECORDING: break;
+}
+http_response_code(200);
+```
 
+The signing secret is under **Developers > Webhook Setup** in the portal.
 
-4. To fetch User Details: => https://docs.v-empower.com/docs/MeetHour-API/ff9d0e37d9191-user-details
+### Laravel
 
-    ```
-        MHApiServices.userDetails($token);
-    ```
+The service provider is discovered automatically. Add your credentials to `config/services.php` and type-hint the client:
 
-5. To fetch access Token using Refresh Token: => https://docs.v-empower.com/docs/MeetHour-API/d851be1af9804-get-access-token-using-refresh-token
+```php
+'meethour' => [
+    'client_id' => env('MEETHOUR_CLIENT_ID'),
+    'client_secret' => env('MEETHOUR_CLIENT_SECRET'),
+],
+```
 
-    ```
-        class RefreshToken {
-            private string $client_id;
-            private string $client_secret;
-            private ?string $grant_type;
-            private string $refresh_token;
-        }
+```php
+public function store(\MeetHourApp\Client\MeetHourClient $meethour) { /* ... */ }
+```
 
-        $body = new RefreshToken($client_id, $client_secret, $refresh_token);
-        MHApiServices.getRefreshToken($token, $body);
-    ```
+## Methods
 
-6. To add a contact in Meet Hour database: => https://docs.v-empower.com/docs/MeetHour-API/bd1e416413e8c-add-contact
+Every method is available on its group (`$client->meetings->cancelMeeting()`) and directly on the client (`$client->cancelMeeting()`). Each method's docblock lists its optional fields.
 
-    ```
-        class ContactsList {
-            public ?int $limit;
-            public ?int $page;
-            public ?int $exclude_hosts;
-        }
+### `$client->auth`
 
-        $body = new ContactsList();
-        MHApiServices.contactList($token, $body);
-    ```
+| Method | Endpoint | Required fields |
+|---|---|---|
+| `login()` | `POST /oauth/token` | `client_id`, `client_secret`, `username`, `password` |
+| `refreshToken()` | `POST /oauth/token` | `client_id`, `client_secret`, `refresh_token` |
+| `register()` | `POST /api/v1.2/register` | `country`, `country_code`, `email`, `mobile`, `name`, `password`, `timezone` |
+| `socialLogin()` | `POST /api/v1.2/social_login` | `device_token`, `device_type`, `email`, `login_by`, `name`, `social_unique_id` |
+| `forgotPassword()` | `POST /api/v1.2/forgotpassword` | `client_id`, `client_secret`, `email` |
 
-7. To get Timezones of various countries: => https://docs.v-empower.com/docs/MeetHour-API/c688c29bce9b9-timezone-list
+### `$client->meetings`
 
-    ```
-        MHApiServices.timezone($token);
-    ```
+| Method | Endpoint | Required fields |
+|---|---|---|
+| `generateJwt()` | `POST /api/v1.2/getjwt` | `meeting_id` |
+| `upcomingMeetings()` | `POST /api/v1.2/meeting/upcomingmeetings` | – |
+| `completedMeetings()` | `POST /api/v1.2/meeting/completedmeetings` | – |
+| `missedMeetings()` | `POST /api/v1.2/meeting/missedmeetings` | – |
+| `personalRoom()` | `POST /api/v1.2/meeting/personalroom` | – |
+| `deleteMeeting()` | `POST /api/v1.2/meeting/deletemeeting` | `meeting_id` |
+| `removeAttendee()` | `POST /api/v1.2/meeting/removeAttendeeMeeting` | `id` |
+| `scheduleMeeting()` | `POST /api/v1.2/meeting/schedulemeeting` | `duration_hr`, `duration_min`, `meeting_date`, `meeting_meridiem`, `meeting_name`, `meeting_time`, `passcode`, `timezone` |
+| `editMeeting()` | `POST /api/v1.2/meeting/editmeeting` | `duration_hr`, `duration_min`, `meeting_date`, `meeting_id`, `meeting_meridiem`, `meeting_time`, `timezone` |
+| `viewMeeting()` | `POST /api/v1.2/meeting/viewmeeting` | `meeting_id` |
+| `totalParticipants()` | `POST /api/v1.2/meeting/totalparticipants` | – |
+| `moderatorOptions()` | `POST /api/v1.2/meeting/moderatoroptions` | `meeting_id` |
+| `archiveMeeting()` | `POST /api/v1.2/meeting/archivemeeting` | `id` |
+| `archivedMeetings()` | `POST /api/v1.2/meeting/archivmeetinglist` | – |
+| `editPersonalMeeting()` | `POST /api/v1.2/meeting/editpersonal_meeting` | `id`, `meeting_description`, `meeting_id`, `meeting_name`, `meeting_password` |
+| `cancelMeeting()` | `POST /api/v1.2/meeting/cancelmeeting` | `meeting_id` |
+| `updateOccurrence()` | `POST /api/v1.2/meeting/update-occurrence` | `meeting_date`, `meeting_id`, `meeting_meridiem`, `meeting_time`, `occurrence_id`, `timezone` |
+| `deleteOccurrence()` | `POST /api/v1.2/meeting/delete-meeting-occurrence` | – |
+| `changeMeetingSubscription()` | `POST /api/v1.2/meeting/changeSubscription` | `meeting_id`, `subscription_id` |
+| `addParticipants()` | `POST /api/v1.2/meeting/add-participants-to-meeting` | `meeting_id`, `participants` |
 
-8. To get list of all the contacts in your Meet Hour account: => https://api.meethour.io/api/{version}/customer/contacts
+### `$client->account`
 
-    ```
-        class ContactsList {
-            public string $email;
-            public string $firstname;
-            public ?string $country_code;
-            public ?string $image;
-            public ?bool $is_show_portal;
-            public ?string $lastname;
-            public ?string $phone;
-        }
+| Method | Endpoint | Required fields |
+|---|---|---|
+| `getUserDetailsFromToken()` | `GET /api/v1.2/userdetails` | – |
+| `getDashboard()` | `POST /api/v1.2/customer/dashboard` | – |
+| `changePassword()` | `POST /api/v1.2/customer/changepassword` | `connewpwd`, `cpwd`, `newpwd` |
+| `editProfile()` | `POST /api/v1.2/customer/editprofile` | `email`, `mobile`, `name` |
+| `getUserDetails()` | `POST /api/v1.2/customer/user_details` | – |
+| `setThemeMode()` | `POST /api/v1.2/customer/theme_mode` | `theme_mode` |
+| `getParallelMeetings()` | `POST /api/v1.2/customer/parallelmeeting` | – |
+| `getCurrentSubscriptionFeatures()` | `POST /api/v1.2/customer/currentSubscriptionFeatures` | – |
+| `convertToFreeAccount()` | `POST /api/v1.2/customer/convert_to_free_account` | – |
+| `getAvailableFeatures()` | `POST /api/v1.2/customer/available_features` | – |
+| `deleteAccount()` | `POST /api/v1.2/customer/delete_account` | `email` |
+| `sendEmailVerification()` | `POST /api/v1.2/customer/sendemailverification` | – |
+| `sendSmsVerificationCode()` | `POST /api/v1.2/customer/sendsmsverificationcode` | `country_code`, `mobile` |
+| `verifySmsVerificationCode()` | `POST /api/v1.2/customer/verifysmsverificationcode` | `verification_code` |
+| `saveLanguagePreference()` | `POST /api/v1.2/customer/save_language_preference` | `language` |
+| `getLanguages()` | `POST /api/v1.2/customer/getLanguages` | – |
+| `saveVoiceClonePreference()` | `POST /api/v1.2/customer/saveVoiceClonepreference` | `voiceClone` |
 
-        $body = new ContactsList($email, $first_name);
-        MHApiServices.ContactsList($token, $body);
+### `$client->utility`
 
-    ```
+| Method | Endpoint | Required fields |
+|---|---|---|
+| `getCountries()` | `POST /api/v1.2/getCountrylist` | – |
+| `getTimezones()` | `POST /api/v1.2/getTimezone` | – |
+| `getAllFeatures()` | `POST /api/v1.2/all-features` | – |
 
-9. To make changes in the existing contact details: => https://docs.v-empower.com/docs/MeetHour-API/28cae9187d215-edit-contact
+### `$client->contacts`
 
-       ```
-        class EditContact {
-            public string $email;
-            public string $firstname;
-            public ?string $country_code;
-            public ?string $image;
-            public ?bool $is_show_portal;
-            public ?string $lastname;
-            public ?string $phone;
-        }
+| Method | Endpoint | Required fields |
+|---|---|---|
+| `addContact()` | `POST /api/v1.2/customer/addcontact` | `email`, `firstname` |
+| `editContact()` | `POST /api/v1.2/customer/editcontact` | `contact_id`, `email`, `firstname` |
+| `deleteContact()` | `POST /api/v1.2/customer/deletecontact` | `contact_id` |
+| `addGroup()` | `POST /api/v1.2/customer/addgroup` | `name` |
+| `editGroup()` | `POST /api/v1.2/customer/editgroup` | `group_id`, `name` |
+| `deleteGroup()` | `POST /api/v1.2/customer/deletegroup` | `group_id` |
+| `listGroups()` | `POST /api/v1.2/customer/groups` | – |
+| `listContacts()` | `POST /api/v1.2/customer/contacts` | – |
+| `addContactToGroup()` | `POST /api/v1.2/customer/addcontacttogroup` | `contact_id`, `group_id` |
+| `listGroupContacts()` | `POST /api/v1.2/customer/groupcontacts` | `group_id` |
+| `searchContacts()` | `POST /api/v1.2/meeting/getContactSearch` | `search_string` |
+| `addContactsToGroup()` | `POST /api/v1.2/customer/addmultiplecontactstogroup` | `contact_id`, `group_id` |
+| `removeContactsFromGroup()` | `POST /api/v1.2/customer/removemultiplecontactsfromgroup` | `contact_id`, `group_id` |
+| `importGroupContacts()` | `POST /api/v1.2/customer/importgroupcontacts` | `group_id` |
+| `copyContacts()` | `POST /api/v1.2/customer/copymultiplecontacts` | – |
+| `moveContacts()` | `POST /api/v1.2/customer/movemultiplecontacts` | – |
+| `assignContacts()` | `POST /api/v1.2/customer/assign_contacts` | – |
 
-        $body = new EditContact($contact_id, $firstname, $email);
-        MHApiServices.editContact($token, $body);
+### `$client->hosts`
 
-        ``` 
+| Method | Endpoint | Required fields |
+|---|---|---|
+| `addHost()` | `POST /api/v1.2/customer/addhost` | `subscription_id`, `usercontact_id` |
+| `editHost()` | `POST /api/v1.2/customer/edithost` | `host_id`, `usercontact_id` |
+| `deleteHost()` | `POST /api/v1.2/customer/deletehost` | `host_id` |
+| `listHosts()` | `POST /api/v1.2/customer/hosts` | – |
+| `listHostPermissions()` | `POST /api/v1.2/customer/hostpermissions` | – |
+| `saveHostPermissions()` | `POST /api/v1.2/customer/savehostpermissions` | `host_id` |
+| `getHostPermissions()` | `POST /api/v1.2/customer/gethostpermissions` | `host_id` |
 
-10. To get Upcoming Meetings: => https://docs.v-empower.com/docs/MeetHour-API/31df88388416d-upcoming-meetings
+### `$client->subscriptions`
 
-    ```
-        class UpcomingMeetings {
-            public ?int $limit;
-            public ?int $page;
-            public ?int $show_all;
-        }
+| Method | Endpoint | Required fields |
+|---|---|---|
+| `mySubscription()` | `POST /api/v1.2/subscription/mysubscription` | – |
+| `cancelSubscription()` | `POST /api/v1.2/subscription/cancelSubscription` | – |
+| `resumeSubscription()` | `POST /api/v1.2/subscription/resumeSubscription` | – |
+| `refundPreview()` | `POST /api/v1.2/subscription/refundPreview` | – |
+| `pauseSubscription()` | `POST /api/v1.2/subscription/pauseSubscription` | `months` |
+| `cancelScheduledChange()` | `POST /api/v1.2/subscription/cancelScheduledChange` | – |
+| `updateLicenceQuantity()` | `POST /api/v1.2/subscription/updateLicenceQty` | – |
+| `updateSubscription()` | `POST /api/v1.2/subscription/updateSubscription` | – |
+| `listUserSubscriptions()` | `POST /api/v1.2/customer/list_user_subcriptions` | – |
+| `switchSubscription()` | `POST /api/v1.2/customer/switch-subscription` | `subscription_id` |
+| `defaultSubscriptionMeetingInvitation()` | `POST /api/v1.2/customer/default-subscription-meeting-invitation` | `subscription_id` |
 
-        $body = new UpcomingMeetings();
-        MHApiServices.upcomingMeetings($token, $body);
-    ```
+### `$client->notifications`
 
-11. To archive a meeting: => https://docs.v-empower.com/docs/MeetHour-API/1dd64523cc6bf-archive-meeting
+| Method | Endpoint | Required fields |
+|---|---|---|
+| `saveNotificationSettings()` | `POST /api/v1.2/customer/notifications` | `email_notification`, `participant_notify_email`, `push_notification`, `sms_notification` |
+| `notificationCentre()` | `POST /api/v1.2/customer/notification_centre` | – |
+| `markNotificationsRead()` | `POST /api/v1.2/customer/notification_centre/read` | `ids` |
+| `registerDevice()` | `POST /api/v1.2/customer/notification_centre/device` | `token` |
 
-    ```
-        class ArchiveMeeting {
-            public string $id;
-        }
+### `$client->recordings`
 
-        $body = new ArchiveMeeting($id);
-        MHApiServices.archiveMeeting($token, $body);
-    ```
+| Method | Endpoint | Required fields |
+|---|---|---|
+| `getRecordingSettings()` | `POST /api/v1.2/customer/recordsettings` | `meeting_id` |
+| `listRecordings()` | `POST /api/v1.2/customer/videorecordinglist` | – |
+| `deleteRecording()` | `POST /api/v1.2/customer/deleterecording` | `recording_id` |
+| `getRecording()` | `POST /api/v1.2/customer/getsinglerecording` | `recording_id` |
+| `listTranscriptions()` | `POST /api/v1.2/customer/transcriptionslist` | – |
+| `viewTranscription()` | `POST /api/v1.2/customer/viewtranscription` | `transcription_id` |
+| `getTranscriptionQuota()` | `POST /api/v1.2/customer/transcriptionquota` | – |
 
-12. To get the details of a missed meeting: => https://docs.v-empower.com/docs/MeetHour-API/92998e2dda102-missed-meetings
+### `$client->storage`
 
-    ```
-        class MissedMeetings {
-            public ?int $limit;
-            public ?int $page;
-            public ?int $show_all;
-        }
+| Method | Endpoint | Required fields |
+|---|---|---|
+| `getLiveStreamSettings()` | `POST /api/v1.2/customer/livestreamsettings` | `meeting_id` |
+| `saveLiveStreamSettings()` | `POST /api/v1.2/customer/savelivestreamsettings` | – |
+| `saveDefaultLiveStreamSettings()` | `POST /api/v1.2/customer/default_livestream_settings` | – |
+| `saveDropboxToken()` | `POST /api/v1.2/customer/savedropboxtoken` | `dropbox_token`, `expires`, `meeting_id`, `refresh_token` |
+| `saveOneDriveToken()` | `POST /api/v1.2/customer/saveonedrivetoken` | `expires_in`, `meeting_id`, `onedrive_token`, `refresh_token` |
+| `saveDefaultStorage()` | `POST /api/v1.2/customer/save_default_storage` | `default_recording_storage` |
+| `oneDriveAuth()` | `POST /api/v1.2/customer/onedriveauth` | `code`, `code_verifier`, `grant_type`, `redirect_uri`, `refresh_token` |
+| `logoutCloudProviders()` | `POST /api/v1.2/customer/logoutCloudProviders` | `provider` |
 
-        $body = new MissedMeetings();
-        MHApiServices.missedMeetings($token, $body);
-    ```
+### `$client->analytics`
 
-13. To get completed meetings: => https://docs.v-empower.com/docs/MeetHour-API/aa9ef6a678250-completed-meetings
+| Method | Endpoint | Required fields |
+|---|---|---|
+| `listAnalytics()` | `POST /api/v1.2/customer/analytics` | – |
+| `usageAnalytics()` | `POST /api/v1.2/customer/usage_analytics` | – |
+| `meetingAnalytics()` | `POST /api/v1.2/customer/meeting_analytics` | `meeting_id` |
+| `meetingFeedback()` | `POST /api/v1.2/customer/meeting_feedback` | – |
+| `meetingAnalyticsV13()` | `POST /api/v1.3/customer/meeting_analytics` | `meeting_id` |
 
-    ```
-        class CompletedMeetings {
-            public ?int $limit;
-            public ?int $page;
-            public ?int $show_all;
-        }
+### `$client->webinars`
 
-        $body = new CompletedMeetings();
-        MHApiServices.completedMeetings($token, $body);
-    ```
+| Method | Endpoint | Required fields |
+|---|---|---|
+| `scheduleWebinar()` | `POST /api/v1.2/webinar/schedule` | `startAt`, `endAt` |
+| `viewWebinar()` | `POST /api/v1.2/webinar/view` | `room` |
+| `listWebinars()` | `POST /api/v1.2/webinar/list` | – |
+| `deleteWebinar()` | `POST /api/v1.2/webinar/delete` | `room` |
+| `webinarToken()` | `POST /api/v1.2/webinar/token` | `room` |
+| `createRegistrant()` | `POST /api/v1.2/webinar/registrants/create` | `room`, `email`, `first_name` |
+| `listRegistrants()` | `POST /api/v1.2/webinar/registrants/list` | `room` |
 
-14. To edit an existing meeting: => https://docs.v-empower.com/docs/MeetHour-API/5dedde36380b4-meeting-edit-meeting
+## Upgrading from 1.x (`MHApiService`)
 
-    ```
-        class EditMeeting {
-            public string $meeting_id;
-            public ?string $meeting_name;
-            public ?string $agenda;
-            public ?string $passcode;
-            public ?string $meeting_date;
-            public ?string $meeting_time;
-            public ?string $meeting_meridiem;
-            public ?int $duration_hr;
-            public ?int $duration_min;
-            public ?string $timezone;
-            public ?int $is_recurring;
-            public ?string $recurring_type;
-            public ?int $repeat_interval;
-            public ?int $weeklyWeekDays;
-            public ?string $monthlyBy;
-            public ?string $monthlyByDay;
-            public ?string $monthlyByWeekdayIndex;
-            public ?string $monthlyByWeekday;
-            public ?string $endBy;
-            public ?string $end_date_time;
-            public ?string $instructions;
-            public ?int $is_show_portal;
-            public ?int $enable_pre_registration;
-            public ?string $meeting_topic;
-            public ?string $meeting_agenda;
-            public ?array $options;
-            public ?array $old_attend;
-            public ?array $attend;
-            public ?array $groups;
-            public ?array $hostusers;
-            public ?string $default_recording_storage;
-            public ?array $live_stream_settings;
-        }
+`MHApiService` and the request classes in `MeetHourApp\Types` still work, so existing code doesn't need changes. What changed in 1.2.0:
 
-        $body = new EditMeeting($meeting_id);
-        MHApiServices.editMeeting($token, $body);
-    ```
+- Errors no longer print to the page. The methods return the decoded error body (`success`, `message`), or `null` when the API can't be reached.
+- Requests time out after 30 seconds.
+- `ScheduleMeeting` defaults to a one-hour duration (the API requires one). `ScheduleMeeting` and `EditMeeting` take the visitor-mode fields, plus an `$extra` array for any other field.
+- With Composer, `vendor/meethour/php-sdk/src/autoload.php` is no longer needed.
 
-15. To view a meeting: => https://docs.v-empower.com/docs/MeetHour-API/7e9a0a1e0da7f-meeting-view-meeting
+New code should use `MeetHourClient`. Moving over is mostly a rename:
 
-    ```
-        class ViewMeeting {
-            public string $meeting_id;
-        }
+```php
+// 1.x
+$service = new MHApiService();
+$login = $service->login(new Login($clientId, $secret, 'password', $user, $pass));
+$service->upcomingMeetings($login->access_token, new UpcomingMeetings());
 
-        $body = new ViewMeeting($meeting_id);
-        MHApiServices.viewMeeting($token, $body);
-    ```
+// 1.2
+$client = new MeetHourClient(['client_id' => $clientId, 'client_secret' => $secret]);
+$client->login(['username' => $user, 'password' => $pass]);
+$client->meetings->upcomingMeetings();
+```
 
-16. To get all the recordings list: => https://docs.v-empower.com/docs/MeetHour-API/ce7c4fd8cae7e-recording-list
+`$service->client()` returns a `MeetHourClient` for the same base URL.
 
+## Development
 
-    ```
-        class RecordingsList {
-            public ?string $filter_by;
-            public ?int $limit;
-            public ?int $page;
-        }
+```bash
+composer install
+composer test
+```
 
-        $body = new RecordingsList();
-        MHApiServices.recordingsList($token, $body);
-    ```
+`spec/endpoints.json` lists the API's public endpoints, and `tests/EndpointCoverageTest.php` fails if the SDK is missing one. `tests/LiveSmokeTest.php` calls the real API (it schedules a meeting and deletes it). It runs only when `MEETHOUR_CLIENT_ID`, `MEETHOUR_CLIENT_SECRET`, `MEETHOUR_USERNAME` and `MEETHOUR_PASSWORD` are set.
 
+## License
 
-# Library & SDK
-
-1. Android Maven - https://repo.meethour.io/maven/releases/
-2. iOS Cocoapods - https://cocoapods.org/pods/MeetHourSDK
-3. React Web NPM - https://www.npmjs.com/package/meet-hour-react-web-sdk
-4. React Native NPM - https://www.npmjs.com/package/react-native-meet-hour-sdk
-5. PHP SDK - https://packagist.org/packages/meethour/php-sdk
-5. Flutter Pub Dev - https://pub.dev/packages/meet_hour
+Apache-2.0

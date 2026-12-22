@@ -35,9 +35,28 @@ class EditMeeting
   public ?string $default_recording_storage;
   public ?array $live_stream_settings;
 
+  public ?int $enable_visitors_mode;
+  public ?string $visitors_toggle_mode;
+  public ?int $visitors_auto_promote;
+  public ?int $allow_join_before;
+  public ?int $show_in_portal;
+  public ?int $subscription_id;
+  public ?array $ghostusers;
+  public ?array $meeting_settings;
+  /** @var array<string, mixed> Any other API field, sent as is (overrides the properties above). */
+  public array $extra = [];
+
   public function __construct(
     string $meeting_id
   ) {
+    $this->enable_visitors_mode = null;
+    $this->visitors_toggle_mode = null;
+    $this->visitors_auto_promote = null;
+    $this->allow_join_before = null;
+    $this->show_in_portal = null;
+    $this->subscription_id = null;
+    $this->ghostusers = null;
+    $this->meeting_settings = null;
     $this->agenda = null;
     $this->meeting_id = $meeting_id;
     $this->attend = null;
@@ -104,12 +123,21 @@ class EditMeeting
       "live_stream_settings" => $this->live_stream_settings,
       "timezone" => $this->timezone,
       "weeklyWeekDays" => $this->weeklyWeekDays,
+      "enable_visitors_mode" => $this->enable_visitors_mode,
+      "visitors_toggle_mode" => $this->visitors_toggle_mode,
+      "visitors_auto_promote" => $this->visitors_auto_promote,
+      "allow_join_before" => $this->allow_join_before,
+      "show_in_portal" => $this->show_in_portal,
+      "subscription_id" => $this->subscription_id,
+      "ghostusers" => $this->ghostusers,
+      "meeting_settings" => $this->meeting_settings,
     ];
     foreach ($editMeetingProperties as $key => $value) {
       if ($value === null) {
         unset($editMeetingProperties[$key]);
       }
     }
+    $editMeetingProperties = array_merge($editMeetingProperties, $this->extra);
     return $editMeetingProperties;
   }
 }

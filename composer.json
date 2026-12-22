@@ -1,21 +1,39 @@
 {
   "name": "meethour/php-sdk",
-  "description": "PHP SDK of Meet Hour application - https://meethour.io",
+  "description": "PHP SDK for the Meet Hour video conferencing API (https://meethour.io): meetings, contacts, hosts, recordings, analytics, subscriptions, webinars and webhooks.",
   "type": "library",
-  "require": {
-    "php": ">=5.6",
-    "guzzlehttp/guzzle": "^7.5",
-    "illuminate/support": ">=5.6"
-  },
-  "repository": "https://github.com/v-empower/MeetHour-PHP-SDK",
+  "keywords": ["meethour", "video conference", "meetings", "webinar", "api", "sdk"],
+  "homepage": "https://github.com/v-empower/MeetHour-PHP-SDK",
   "license": "Apache-2.0",
+  "authors": [
+    {
+      "name": "Meet Hour",
+      "email": "hello@meethour.io"
+    }
+  ],
+  "require": {
+    "php": ">=7.4",
+    "ext-json": "*",
+    "guzzlehttp/guzzle": "^7.5"
+  },
+  "require-dev": {
+    "phpunit/phpunit": "^9.6"
+  },
+  "suggest": {
+    "illuminate/support": "For the Laravel service provider (MeetHourApp\\Services\\MHApiServiceProvider)."
+  },
   "autoload": {
     "psr-4": {
-      "Meethour\\PhpSdk\\": "src/"
-    },
-    "files": [
-        "src\/autoload.php"
-      ]
+      "MeetHourApp\\": "src/MeetHourApp/"
+    }
+  },
+  "autoload-dev": {
+    "psr-4": {
+      "MeetHourApp\\Tests\\": "tests/"
+    }
+  },
+  "scripts": {
+    "test": "phpunit"
   },
   "extra": {
     "laravel": {
@@ -24,14 +42,8 @@
       ]
     }
   },
-  "authors": [
-    {
-      "name": "Meet Hour",
-      "email": "hello@meethour.io"
-    }
-  ],
-  "minimum-stability": "dev",
-  "require-dev": {
-    "orchestra/testbench": ">=3.8"
-  }
+  "config": {
+    "sort-packages": true
+  },
+  "minimum-stability": "stable"
 }
