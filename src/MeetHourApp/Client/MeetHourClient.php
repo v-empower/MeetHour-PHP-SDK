@@ -327,6 +327,12 @@ class MeetHourClient
             throw new MeetHourValidationException($endpoint, $missing);
         }
 
+        // addContactsToGroup / removeContactsFromGroup take a list of contact IDs; a single ID is wrapped.
+        if (($endpoint === 'addContactsToGroup' || $endpoint === 'removeContactsFromGroup')
+            && isset($body['contact_id']) && !is_array($body['contact_id'])) {
+            $body['contact_id'] = [$body['contact_id']];
+        }
+
         $pathParams = [];
         foreach ($this->pathParams($definition['path']) as $name) {
             $pathParams[$name] = isset($body[$name]) ? $body[$name] : '';
@@ -344,6 +350,12 @@ class MeetHourClient
             }
         }
 
+        if ($endpoint === 'login' || $endpoint === 'refreshToken') {
+            // Wrong credentials come back as HTTP 200 with {"error": "invalid_grant", ...} and no token.
+            if (!isset($result['access_token']) || !is_string($result['access_token']) || $result['access_token'] === '') {
+                throw new MeetHourApiException(200, $result, (string) json_encode($result));
+            }
+        }
         if (($endpoint === 'login' || $endpoint === 'refreshToken') && isset($result['access_token'])) {
             $this->accessToken = (string) $result['access_token'];
             if (isset($result['refresh_token'])) {

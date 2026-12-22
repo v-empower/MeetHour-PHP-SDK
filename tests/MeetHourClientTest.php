@@ -191,6 +191,32 @@ final class MeetHourClientTest extends TestCase
         $client->login(['username' => 'a', 'password' => 'b']);
     }
 
+    public function testWrongCredentialsWithHttp200AreAnError(): void
+    {
+        $client = $this->client([self::json(['error' => 'invalid_grant', 'error_description' => 'The user credentials were incorrect.'])], ['client_id' => 'c', 'client_secret' => 's']);
+        try {
+            $client->login(['username' => 'a', 'password' => 'b']);
+            $this->fail('No exception');
+        } catch (MeetHourApiException $e) {
+            $this->assertSame('The user credentials were incorrect.', $e->getMessage());
+            $this->assertNull($client->getAccessToken());
+        }
+    }
+
+    public function testTimezonesSendTheBearerToken(): void
+    {
+        $client = $this->client([self::json(['success' => true])], ['access_token' => 'tok']);
+        $client->utility->getTimezones();
+        $this->assertSame('Bearer tok', $this->request()->getHeaderLine('Authorization'));
+    }
+
+    public function testASingleContactIdIsSentAsAList(): void
+    {
+        $client = $this->client([self::json(['success' => true])], ['access_token' => 'tok']);
+        $client->contacts->addContactsToGroup(['group_id' => 5, 'contact_id' => 42]);
+        $this->assertSame([42], $this->body()['contact_id']);
+    }
+
     public function testExpiredTokenIsRefreshedOnceAndTheCallRetried(): void
     {
         $client = $this->client([

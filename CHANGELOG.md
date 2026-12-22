@@ -17,6 +17,9 @@
 - `ScheduleMeeting` defaults to a one-hour duration. `ScheduleMeeting` and `EditMeeting` gain the visitor-mode fields (`enable_visitors_mode`, `visitors_toggle_mode`, `visitors_auto_promote`), `allow_join_before`, `show_in_portal`, `subscription_id`, `ghostusers`, `meeting_settings` and an `$extra` array for any other field.
 - `weeklyWeekDays` on `ScheduleMeeting`/`EditMeeting` takes an array of weekdays, as the API requires (it was typed `int`, so weekly recurrence couldn't be sent).
 - `ScheduleMeeting`/`EditMeeting` take `presentation_mode`, `share_audio` and `share_video` (1/0, optional; sent only when set). Meet Hour's API accepts them from portal PR #1563; an older server ignores them.
+- `login`/`refreshToken` throw `MeetHourApiException` when the response has no `access_token`: wrong credentials come back as HTTP 200 with `error: invalid_grant`.
+- `getTimezones`/`getCountries` send the bearer token, which the API requires.
+- `addContactsToGroup`/`removeContactsFromGroup` send `contact_id` as a list (a single ID is wrapped).
 - PSR-4 autoloading of the `MeetHourApp\` namespace. `src/autoload.php` is no longer needed with Composer (kept for setups without it).
 - Supports PHP 7.4 through 8.6, tested on each in GitHub Actions. `illuminate/support` is now only suggested, so non-Laravel projects no longer install it.
 - `composer.lock` is no longer committed (it's a library).
