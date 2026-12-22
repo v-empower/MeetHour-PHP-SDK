@@ -1,8 +1,8 @@
 # meethour/php-sdk
 
-PHP SDK for the [Meet Hour](https://meethour.io) video conferencing API. It covers every public endpoint of API v1.2: meetings (including recurring occurrences), join tokens, contacts and groups, hosts, recordings and transcriptions, analytics, notifications, subscriptions and webinars. It also verifies webhook signatures.
+PHP SDK for the [Meet Hour](https://meethour.io) video conferencing API. It covers every public endpoint of API v1.2 (101 endpoints): meetings (including recurring occurrences), join tokens, contacts and groups, hosts, recordings and transcriptions, analytics, notifications, subscriptions and webinars. It also verifies webhook signatures.
 
-- PHP 7.4 or newer, Guzzle 7.
+- PHP 7.4 through 8.6 (tested on every version in CI), Guzzle 7.
 - Works in plain PHP, Laravel (the service provider is auto-discovered), CodeIgniter, WordPress and any Composer project.
 - Example app: [MeetHour-Web-MobileSDKs / Web/PHP](https://github.com/v-empower/MeetHour-Web-MobileSDKs/tree/master/Web/PHP)
 - API reference: [docs.v-empower.com/docs/MeetHour-API](https://docs.v-empower.com/docs/MeetHour-API/)
@@ -138,8 +138,6 @@ Every method is available on its group (`$client->meetings->cancelMeeting()`) an
 |---|---|---|
 | `login()` | `POST /oauth/token` | `client_id`, `client_secret`, `username`, `password` |
 | `refreshToken()` | `POST /oauth/token` | `client_id`, `client_secret`, `refresh_token` |
-| `register()` | `POST /api/v1.2/register` | `country`, `country_code`, `email`, `mobile`, `name`, `password`, `timezone` |
-| `socialLogin()` | `POST /api/v1.2/social_login` | `device_token`, `device_type`, `email`, `login_by`, `name`, `social_unique_id` |
 | `forgotPassword()` | `POST /api/v1.2/forgotpassword` | `client_id`, `client_secret`, `email` |
 
 ### `$client->meetings`
@@ -156,8 +154,6 @@ Every method is available on its group (`$client->meetings->cancelMeeting()`) an
 | `scheduleMeeting()` | `POST /api/v1.2/meeting/schedulemeeting` | `duration_hr`, `duration_min`, `meeting_date`, `meeting_meridiem`, `meeting_name`, `meeting_time`, `passcode`, `timezone` |
 | `editMeeting()` | `POST /api/v1.2/meeting/editmeeting` | `duration_hr`, `duration_min`, `meeting_date`, `meeting_id`, `meeting_meridiem`, `meeting_time`, `timezone` |
 | `viewMeeting()` | `POST /api/v1.2/meeting/viewmeeting` | `meeting_id` |
-| `totalParticipants()` | `POST /api/v1.2/meeting/totalparticipants` | – |
-| `moderatorOptions()` | `POST /api/v1.2/meeting/moderatoroptions` | `meeting_id` |
 | `archiveMeeting()` | `POST /api/v1.2/meeting/archivemeeting` | `id` |
 | `archivedMeetings()` | `POST /api/v1.2/meeting/archivmeetinglist` | – |
 | `editPersonalMeeting()` | `POST /api/v1.2/meeting/editpersonal_meeting` | `id`, `meeting_description`, `meeting_id`, `meeting_name`, `meeting_password` |
@@ -182,9 +178,6 @@ Every method is available on its group (`$client->meetings->cancelMeeting()`) an
 | `convertToFreeAccount()` | `POST /api/v1.2/customer/convert_to_free_account` | – |
 | `getAvailableFeatures()` | `POST /api/v1.2/customer/available_features` | – |
 | `deleteAccount()` | `POST /api/v1.2/customer/delete_account` | `email` |
-| `sendEmailVerification()` | `POST /api/v1.2/customer/sendemailverification` | – |
-| `sendSmsVerificationCode()` | `POST /api/v1.2/customer/sendsmsverificationcode` | `country_code`, `mobile` |
-| `verifySmsVerificationCode()` | `POST /api/v1.2/customer/verifysmsverificationcode` | `verification_code` |
 | `saveLanguagePreference()` | `POST /api/v1.2/customer/save_language_preference` | `language` |
 | `getLanguages()` | `POST /api/v1.2/customer/getLanguages` | – |
 | `saveVoiceClonePreference()` | `POST /api/v1.2/customer/saveVoiceClonepreference` | `voiceClone` |
@@ -195,7 +188,6 @@ Every method is available on its group (`$client->meetings->cancelMeeting()`) an
 |---|---|---|
 | `getCountries()` | `POST /api/v1.2/getCountrylist` | – |
 | `getTimezones()` | `POST /api/v1.2/getTimezone` | – |
-| `getAllFeatures()` | `POST /api/v1.2/all-features` | – |
 
 ### `$client->contacts`
 
@@ -256,23 +248,10 @@ Every method is available on its group (`$client->meetings->cancelMeeting()`) an
 | `markNotificationsRead()` | `POST /api/v1.2/customer/notification_centre/read` | `ids` |
 | `registerDevice()` | `POST /api/v1.2/customer/notification_centre/device` | `token` |
 
-### `$client->recordings`
-
-| Method | Endpoint | Required fields |
-|---|---|---|
-| `getRecordingSettings()` | `POST /api/v1.2/customer/recordsettings` | `meeting_id` |
-| `listRecordings()` | `POST /api/v1.2/customer/videorecordinglist` | – |
-| `deleteRecording()` | `POST /api/v1.2/customer/deleterecording` | `recording_id` |
-| `getRecording()` | `POST /api/v1.2/customer/getsinglerecording` | `recording_id` |
-| `listTranscriptions()` | `POST /api/v1.2/customer/transcriptionslist` | – |
-| `viewTranscription()` | `POST /api/v1.2/customer/viewtranscription` | `transcription_id` |
-| `getTranscriptionQuota()` | `POST /api/v1.2/customer/transcriptionquota` | – |
-
 ### `$client->storage`
 
 | Method | Endpoint | Required fields |
 |---|---|---|
-| `getLiveStreamSettings()` | `POST /api/v1.2/customer/livestreamsettings` | `meeting_id` |
 | `saveLiveStreamSettings()` | `POST /api/v1.2/customer/savelivestreamsettings` | – |
 | `saveDefaultLiveStreamSettings()` | `POST /api/v1.2/customer/default_livestream_settings` | – |
 | `saveDropboxToken()` | `POST /api/v1.2/customer/savedropboxtoken` | `dropbox_token`, `expires`, `meeting_id`, `refresh_token` |
@@ -280,6 +259,17 @@ Every method is available on its group (`$client->meetings->cancelMeeting()`) an
 | `saveDefaultStorage()` | `POST /api/v1.2/customer/save_default_storage` | `default_recording_storage` |
 | `oneDriveAuth()` | `POST /api/v1.2/customer/onedriveauth` | `code`, `code_verifier`, `grant_type`, `redirect_uri`, `refresh_token` |
 | `logoutCloudProviders()` | `POST /api/v1.2/customer/logoutCloudProviders` | `provider` |
+
+### `$client->recordings`
+
+| Method | Endpoint | Required fields |
+|---|---|---|
+| `listRecordings()` | `POST /api/v1.2/customer/videorecordinglist` | – |
+| `deleteRecording()` | `POST /api/v1.2/customer/deleterecording` | `recording_id` |
+| `getRecording()` | `POST /api/v1.2/customer/getsinglerecording` | `recording_id` |
+| `listTranscriptions()` | `POST /api/v1.2/customer/transcriptionslist` | – |
+| `viewTranscription()` | `POST /api/v1.2/customer/viewtranscription` | `transcription_id` |
+| `getTranscriptionQuota()` | `POST /api/v1.2/customer/transcriptionquota` | – |
 
 ### `$client->analytics`
 

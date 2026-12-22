@@ -10,22 +10,6 @@ namespace MeetHourApp\Client\Resources;
 final class Recordings extends AbstractResource
 {
     /**
-     * POST /api/{version}/customer/recordsettings
-     *
-     * Required: meeting_id.
-     * Optional: filter_by.
-     *
-     * @param array<string, mixed>|object $params  An array, or a request object with prepare()/toArray()/jsonSerialize().
-     * @param array<string, string>        $headers Extra HTTP headers.
-     * @return array<string, mixed>
-     * @throws \MeetHourApp\Exceptions\MeetHourException
-     */
-    public function getRecordingSettings($params = [], array $headers = []): array
-    {
-        return $this->client->call('getRecordingSettings', $params, $headers);
-    }
-
-    /**
      * POST /api/{version}/customer/videorecordinglist
      *
      * Optional: filter_by, filter_by_subscription_id, limit, meeting_id, page.

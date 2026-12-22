@@ -177,46 +177,6 @@ final class Meetings extends AbstractResource
     }
 
     /**
-     * POST /api/{version}/meeting/totalparticipants
-     *
-     * Optional: meeting_id.
-     *
-     * @param array<string, mixed>|object $params  An array, or a request object with prepare()/toArray()/jsonSerialize().
-     * @param array<string, string>        $headers Extra HTTP headers.
-     * @return array<string, mixed>
-     * @throws \MeetHourApp\Exceptions\MeetHourException
-     */
-    public function totalParticipants($params = [], array $headers = []): array
-    {
-        return $this->client->call('totalParticipants', $params, $headers);
-    }
-
-    /**
-     * POST /api/{version}/meeting/moderatoroptions
-     *
-     * Required: meeting_id.
-     * Optional: ALLOW_GUEST, ALLOW_JOIN_BEFORE_HOST, AUTO_CAPTION_ON_RECORDING, AUTO_START_LIVESTREAMING,
-     *   AUTO_START_RECORDING, AUTO_START_TRANSCRIBE, BREAKOUT_ROOMS_ALLOWED, CHAT_PRESERVE,
-     *   CHAT_RESTORE, CP_CONNECT, DISABLE_JOIN_LEAVE_NOTIFICATIONS,
-     *   DISABLE_SCREEN_SHARING_FOR_GUEST, DONOR_BOX, ENABLE_BREAKOUT_ROOMS, ENABLE_EMBEED_MEETING,
-     *   ENABLE_LIVESTREAM, ENABLE_LOBBY, ENABLE_RECORDING, ENABLE_TRANSCRIPTION_MODE,
-     *   ENABLE_VISITORS_MODE, FOCUS_MODE, FORCE_MUTE_PARTICIPANTS, FORCE_VIDEO_MUTE_PARTICIPANTS,
-     *   HIDE_PARTICIPANT_DETAILS_VISIBILITY_CALENDAR_INVITE, JOIN_ANYTIME, LIVEPAD,
-     *   MUTE_PARTICIPANTS, RECORDING_CONSENT_DIALOG, TRANSCRIPTION_QUOTA_EXCEEDED,
-     *   VIDEO_MUTE_PARTICIPANTS, VISITORS_AUTO_PROMOTE, VISITORS_TOGGLE_MODE, WHITE_BOARD,
-     *   disabledSounds.
-     *
-     * @param array<string, mixed>|object $params  An array, or a request object with prepare()/toArray()/jsonSerialize().
-     * @param array<string, string>        $headers Extra HTTP headers.
-     * @return array<string, mixed>
-     * @throws \MeetHourApp\Exceptions\MeetHourException
-     */
-    public function moderatorOptions($params = [], array $headers = []): array
-    {
-        return $this->client->call('moderatorOptions', $params, $headers);
-    }
-
-    /**
      * POST /api/{version}/meeting/archivemeeting
      *
      * Required: id.

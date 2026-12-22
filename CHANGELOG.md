@@ -3,8 +3,9 @@
 ## 1.2.0 - 2026-12-22
 
 ### Added
-- `MeetHourApp\Client\MeetHourClient`, covering all 111 public endpoints of API v1.2 (plus v1.3 meeting analytics), grouped as `auth`, `account`, `contacts`, `hosts`, `meetings`, `recordings`, `storage`, `analytics`, `notifications`, `subscriptions`, `webinars` and `utility`. Every method is also available directly on the client.
-- New endpoints: hosts and host permissions, contact groups and bulk contact actions, group import, cancel meeting, edit/delete a recurring occurrence, add participants, moderator options, archived meetings, personal room, transcriptions and quota, live-stream and storage settings, analytics (v1.2 and v1.3), usage analytics, meeting feedback, notification centre, theme mode, languages, email/SMS verification, subscription manage/pause/resume/refund preview/switch, and webinars (schedule, view, list, delete, role tokens, registrants).
+- `MeetHourApp\Client\MeetHourClient`, covering all 101 public endpoints of API v1.2 (plus v1.3 meeting analytics), grouped as `auth`, `account`, `contacts`, `hosts`, `meetings`, `recordings`, `storage`, `analytics`, `notifications`, `subscriptions`, `webinars` and `utility`. Every method is also available directly on the client.
+- Endpoints that Meet Hour documents as private (used only by its own apps and conference servers) are not included: register, social login, all-features, recording/live-stream settings lookups, email/SMS verification, moderator options and total participants.
+- New endpoints: hosts and host permissions, contact groups and bulk contact actions, group import, cancel meeting, edit/delete a recurring occurrence, add participants, moderator options, archived meetings, personal room, transcriptions and quota, live-stream and storage settings, analytics (v1.2 and v1.3), usage analytics, meeting feedback, notification centre, theme mode, languages, subscription manage/pause/resume/refund preview/switch, and webinars (schedule, view, list, delete, role tokens, registrants).
 - Per-instance base URL, API version, timeout and tokens. Login and refresh keep the tokens on the client, and an expired token is refreshed and the call retried once.
 - Exceptions: `MeetHourApiException` (status, API code, message, validation errors, body), `MeetHourValidationException` (missing required fields, checked before sending) and `MeetHourNetworkException`.
 - `MeetHourApp\Webhooks\Webhook`: `verifySignature()`, `parseEvent()` and `constructEvent()` for the `X-Signature` HMAC-SHA256 header.
@@ -16,5 +17,5 @@
 - `ScheduleMeeting` defaults to a one-hour duration. `ScheduleMeeting` and `EditMeeting` gain the visitor-mode fields (`enable_visitors_mode`, `visitors_toggle_mode`, `visitors_auto_promote`), `allow_join_before`, `show_in_portal`, `subscription_id`, `ghostusers`, `meeting_settings` and an `$extra` array for any other field.
 - `weeklyWeekDays` on `ScheduleMeeting`/`EditMeeting` takes an array of weekdays, as the API requires (it was typed `int`, so weekly recurrence couldn't be sent).
 - PSR-4 autoloading of the `MeetHourApp\` namespace. `src/autoload.php` is no longer needed with Composer (kept for setups without it).
-- Requires PHP 7.4+. `illuminate/support` is now only suggested, so non-Laravel projects no longer install it.
+- Supports PHP 7.4 through 8.6, tested on each in GitHub Actions. `illuminate/support` is now only suggested, so non-Laravel projects no longer install it.
 - `composer.lock` is no longer committed (it's a library).

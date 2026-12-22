@@ -10,21 +10,6 @@ namespace MeetHourApp\Client\Resources;
 final class Storage extends AbstractResource
 {
     /**
-     * POST /api/{version}/customer/livestreamsettings
-     *
-     * Required: meeting_id.
-     *
-     * @param array<string, mixed>|object $params  An array, or a request object with prepare()/toArray()/jsonSerialize().
-     * @param array<string, string>        $headers Extra HTTP headers.
-     * @return array<string, mixed>
-     * @throws \MeetHourApp\Exceptions\MeetHourException
-     */
-    public function getLiveStreamSettings($params = [], array $headers = []): array
-    {
-        return $this->client->call('getLiveStreamSettings', $params, $headers);
-    }
-
-    /**
      * POST /api/{version}/customer/savelivestreamsettings
      *
      * Optional: customrtmp_stream_key, customrtmps_stream_key, facebook_stream_key, instagram_stream_key,

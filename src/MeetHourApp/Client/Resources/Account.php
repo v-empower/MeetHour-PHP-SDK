@@ -177,50 +177,6 @@ final class Account extends AbstractResource
     }
 
     /**
-     * POST /api/{version}/customer/sendemailverification
-     *
-     *
-     * @param array<string, mixed>|object $params  An array, or a request object with prepare()/toArray()/jsonSerialize().
-     * @param array<string, string>        $headers Extra HTTP headers.
-     * @return array<string, mixed>
-     * @throws \MeetHourApp\Exceptions\MeetHourException
-     */
-    public function sendEmailVerification($params = [], array $headers = []): array
-    {
-        return $this->client->call('sendEmailVerification', $params, $headers);
-    }
-
-    /**
-     * POST /api/{version}/customer/sendsmsverificationcode
-     *
-     * Required: country_code, mobile.
-     *
-     * @param array<string, mixed>|object $params  An array, or a request object with prepare()/toArray()/jsonSerialize().
-     * @param array<string, string>        $headers Extra HTTP headers.
-     * @return array<string, mixed>
-     * @throws \MeetHourApp\Exceptions\MeetHourException
-     */
-    public function sendSmsVerificationCode($params = [], array $headers = []): array
-    {
-        return $this->client->call('sendSmsVerificationCode', $params, $headers);
-    }
-
-    /**
-     * POST /api/{version}/customer/verifysmsverificationcode
-     *
-     * Required: verification_code.
-     *
-     * @param array<string, mixed>|object $params  An array, or a request object with prepare()/toArray()/jsonSerialize().
-     * @param array<string, string>        $headers Extra HTTP headers.
-     * @return array<string, mixed>
-     * @throws \MeetHourApp\Exceptions\MeetHourException
-     */
-    public function verifySmsVerificationCode($params = [], array $headers = []): array
-    {
-        return $this->client->call('verifySmsVerificationCode', $params, $headers);
-    }
-
-    /**
      * POST /api/{version}/customer/save_language_preference
      *
      * Required: language.

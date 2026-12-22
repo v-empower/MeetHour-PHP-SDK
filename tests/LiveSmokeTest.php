@@ -8,8 +8,6 @@ use PHPUnit\Framework\TestCase;
 /**
  * Calls the real API. Runs only when MEETHOUR_CLIENT_ID, MEETHOUR_CLIENT_SECRET, MEETHOUR_USERNAME and
  * MEETHOUR_PASSWORD are set (MEETHOUR_BASE_URL optional). It schedules a meeting and deletes it again.
- *
- * @group live
  */
 final class LiveSmokeTest extends TestCase
 {

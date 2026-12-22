@@ -36,18 +36,4 @@ final class Utility extends AbstractResource
     {
         return $this->client->call('getTimezones', $params, $headers);
     }
-
-    /**
-     * POST /api/{version}/all-features
-     *
-     *
-     * @param array<string, mixed>|object $params  An array, or a request object with prepare()/toArray()/jsonSerialize().
-     * @param array<string, string>        $headers Extra HTTP headers.
-     * @return array<string, mixed>
-     * @throws \MeetHourApp\Exceptions\MeetHourException
-     */
-    public function getAllFeatures($params = [], array $headers = []): array
-    {
-        return $this->client->call('getAllFeatures', $params, $headers);
-    }
 }
