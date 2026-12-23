@@ -15,7 +15,8 @@ class EditMeeting
   public ?int $is_recurring;
   public ?string $recurring_type;
   public ?int $repeat_interval;
-  public ?int $weeklyWeekDays;
+  /** @var int[]|null Weekdays for weekly recurrence (an array, as the API expects). */
+  public $weeklyWeekDays;
   public ?string $monthlyBy;
   public ?string $monthlyByDay;
   public ?string $monthlyByWeekdayIndex;
@@ -35,9 +36,29 @@ class EditMeeting
   public ?string $default_recording_storage;
   public ?array $live_stream_settings;
 
+  public ?int $allow_join_before;
+  public ?int $show_in_portal;
+  public ?int $subscription_id;
+  public ?array $ghostusers;
+  public ?array $meeting_settings;
+  /** @var int|null 1 or 0: Presentation mode, Share audio, Share video. Left out: on when scheduling, unchanged when editing. */
+  public ?int $presentation_mode;
+  public ?int $share_audio;
+  public ?int $share_video;
+  /** @var array<string, mixed> Any other API field, sent as is (overrides the properties above). */
+  public array $extra = [];
+
   public function __construct(
     string $meeting_id
   ) {
+    $this->presentation_mode = null;
+    $this->share_audio = null;
+    $this->share_video = null;
+    $this->allow_join_before = null;
+    $this->show_in_portal = null;
+    $this->subscription_id = null;
+    $this->ghostusers = null;
+    $this->meeting_settings = null;
     $this->agenda = null;
     $this->meeting_id = $meeting_id;
     $this->attend = null;
@@ -104,12 +125,21 @@ class EditMeeting
       "live_stream_settings" => $this->live_stream_settings,
       "timezone" => $this->timezone,
       "weeklyWeekDays" => $this->weeklyWeekDays,
+      "allow_join_before" => $this->allow_join_before,
+      "show_in_portal" => $this->show_in_portal,
+      "subscription_id" => $this->subscription_id,
+      "ghostusers" => $this->ghostusers,
+      "meeting_settings" => $this->meeting_settings,
+      "presentation_mode" => $this->presentation_mode,
+      "share_audio" => $this->share_audio,
+      "share_video" => $this->share_video,
     ];
     foreach ($editMeetingProperties as $key => $value) {
       if ($value === null) {
         unset($editMeetingProperties[$key]);
       }
     }
+    $editMeetingProperties = array_merge($editMeetingProperties, $this->extra);
     return $editMeetingProperties;
   }
 }
