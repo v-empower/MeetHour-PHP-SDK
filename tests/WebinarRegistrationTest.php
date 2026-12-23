@@ -293,7 +293,7 @@ final class WebinarRegistrationTest extends TestCase
         }
     }
 
-    public function testParticipantsNotDeployedYetIsA404ApiException(): void
+    public function testNonJsonHttpErrorIsAnApiException(): void
     {
         $client = $this->client([new Response(404, ['Content-Type' => 'text/html'], '<html>Not Found</html>')]);
 

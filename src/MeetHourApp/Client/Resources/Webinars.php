@@ -266,7 +266,6 @@ final class Webinars extends AbstractResource
      * POST /api/{version}/webinar/participants/list
      *
      * Optional: room, meeting_id.
-     * Available once portal PR #1581 is deployed; until then the API answers 404.
      *
      * @param array<string, mixed>|object $params  An array, or a request object with prepare()/toArray()/jsonSerialize().
      * @param array<string, string>        $headers Extra HTTP headers.
@@ -283,7 +282,6 @@ final class Webinars extends AbstractResource
      *
      * Required: name, role.
      * Optional: room, meeting_id, email, initial_destination, id, notify.
-     * Available once portal PR #1581 is deployed; until then the API answers 404.
      *
      * @param array<string, mixed>|object $params  An array, or a request object with prepare()/toArray()/jsonSerialize().
      * @param array<string, string>        $headers Extra HTTP headers.
@@ -299,7 +297,6 @@ final class Webinars extends AbstractResource
      * POST /api/{version}/webinar/participants/update
      *
      * Optional: room, meeting_id, participant_id, email, role, initial_destination, name, notify.
-     * Available once portal PR #1581 is deployed; until then the API answers 404.
      *
      * @param array<string, mixed>|object $params  An array, or a request object with prepare()/toArray()/jsonSerialize().
      * @param array<string, string>        $headers Extra HTTP headers.
@@ -315,7 +312,6 @@ final class Webinars extends AbstractResource
      * POST /api/{version}/webinar/participants/remove
      *
      * Optional: room, meeting_id, participant_id, email, notify.
-     * Available once portal PR #1581 is deployed; until then the API answers 404.
      *
      * @param array<string, mixed>|object $params  An array, or a request object with prepare()/toArray()/jsonSerialize().
      * @param array<string, string>        $headers Extra HTTP headers.

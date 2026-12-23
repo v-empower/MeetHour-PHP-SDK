@@ -303,14 +303,12 @@ Every method is available on its group (`$client->meetings->cancelMeeting()`) an
 | `importRegistrants()` | `POST /api/v1.2/webinar/registrants/import` | `registrants` and/or `contact_group_id` |
 | `exportRegistrants()` | `POST /api/v1.2/webinar/registrants/export` | returns the CSV as a string |
 | `listWebinarPayments()` | `POST /api/v1.2/webinar/payments/list` | – |
-| `listParticipants()` ¹ | `POST /api/v1.2/webinar/participants/list` | – |
-| `addParticipant()` ¹ | `POST /api/v1.2/webinar/participants/add` | `name`, `role` |
-| `updateParticipant()` ¹ | `POST /api/v1.2/webinar/participants/update` | `participant_id` or `email` |
-| `removeParticipant()` ¹ | `POST /api/v1.2/webinar/participants/remove` | `participant_id` or `email` |
+| `listParticipants()` | `POST /api/v1.2/webinar/participants/list` | – |
+| `addParticipant()` | `POST /api/v1.2/webinar/participants/add` | `name`, `role` |
+| `updateParticipant()` | `POST /api/v1.2/webinar/participants/update` | `participant_id` or `email` |
+| `removeParticipant()` | `POST /api/v1.2/webinar/participants/remove` | `participant_id` or `email` |
 
 Every webinar method takes the webinar as `room` or `meeting_id`. `scheduleWebinar()` also takes `registration` (the same settings as `updateRegistration()`, without price, reminders and banner) and `notify` (e-mail the people you add; default false).
-
-¹ Available once Meet Hour deploys webinar participants (portal PR #1581); until then the API answers 404.
 
 Registration settings, a banner and a CSV export:
 
