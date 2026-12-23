@@ -161,6 +161,17 @@ final class MeetHourClientTest extends TestCase
         }
     }
 
+    public function testArchiveMeetingWithOnlyMeetingIdIsSent(): void
+    {
+        $client = $this->client([self::json(['success' => true])], ['access_token' => 'tok']);
+
+        $client->meetings->archiveMeeting(['meeting_id' => 'MH123']);
+
+        $this->assertCount(1, $this->history);
+        $this->assertSame('https://api.meethour.io/api/v1.2/meeting/archivemeeting', (string) $this->request()->getUri());
+        $this->assertSame(['meeting_id' => 'MH123'], $this->body());
+    }
+
     public function testHttpErrorBecomesApiException(): void
     {
         $client = $this->client([self::json(['success' => false, 'code' => 422, 'message' => 'The passcode must be at least 6 characters.', 'errors' => ['passcode' => ['too short']]], 422)], ['access_token' => 'tok']);

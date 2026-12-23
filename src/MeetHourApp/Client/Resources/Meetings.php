@@ -179,8 +179,8 @@ final class Meetings extends AbstractResource
     /**
      * POST /api/{version}/meeting/archivemeeting
      *
-     * Required: id.
-     * Optional: meeting_id, send_calendar_invite.
+     * Send id or meeting_id; the portal answers with code 1086 when neither is sent.
+     * Optional: id, meeting_id, send_calendar_invite.
      *
      * @param array<string, mixed>|object $params  An array, or a request object with prepare()/toArray()/jsonSerialize().
      * @param array<string, string>        $headers Extra HTTP headers.
