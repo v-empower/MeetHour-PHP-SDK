@@ -16,7 +16,9 @@
 - PHPUnit tests, including a coverage test against `spec/endpoints.json` and an opt-in live smoke test.
 
 ### Changed
-- `MHApiService` is deprecated but keeps working. It no longer prints errors: it returns the decoded error body, or `null` when the API can't be reached. Requests time out after 30 seconds.
+- `MHApiService` is deprecated but keeps working. It no longer prints errors: on an HTTP error it returns the error body the API sent (or `success: false`, `status_code`, `message` and `body` when the body isn't JSON). Requests time out after 30 seconds.
+- `MHApiService`: a network failure (DNS, timeout, connection refused) throws `MeetHourApp\Exceptions\MHApiException` (a `MeetHourException`) instead of printing and returning `null`. `MHApiService::throwOnHttpErrors(true)` throws it for HTTP errors too, with `getStatusCode()` and `getResponseBody()`.
+- `MHApiService`: `login()` and `getRefreshToken()` save the access token, and a method called with `''` as the token uses it. New `getAccessToken()` / `setAccessToken()`; an explicit token always wins. The login call no longer sends an empty `Authorization: Bearer` header. `setHttpHandler()` takes a custom Guzzle handler (for tests).
 - `ScheduleMeeting` defaults to a one-hour duration. `ScheduleMeeting` and `EditMeeting` gain `allow_join_before`, `show_in_portal`, `subscription_id`, `ghostusers`, `meeting_settings` and an `$extra` array for any other field.
 - `weeklyWeekDays` on `ScheduleMeeting`/`EditMeeting` takes an array of weekdays, as the API requires (it was typed `int`, so weekly recurrence couldn't be sent).
 - `ScheduleMeeting`/`EditMeeting` take `presentation_mode`, `share_audio` and `share_video` (1/0, optional; sent only when set). Meet Hour's API accepts them from portal PR #1563; an older server ignores them.

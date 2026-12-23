@@ -9,7 +9,7 @@ PHP SDK for the [Meet Hour](https://meethour.io) video conferencing API. It cove
 
 ## Before you start
 
-1. Sign up at [meethour.io](https://meethour.io) on the Developer plan or higher.
+1. Sign up at [meethour.io](https://meethour.io) on the Developer plan or higher. The free trial is 2 days without a card, or 5 days if you add a card.
 2. In the portal, open **Developers** and copy the **Client ID** and **Client Secret**.
 3. Keep them on your server (environment variables, config). Never send the client secret to a browser or a mobile app.
 
@@ -339,9 +339,11 @@ A request with a file is sent as `multipart/form-data`. Nested fields go in brac
 
 ## Upgrading from 1.x (`MHApiService`)
 
-`MHApiService` and the request classes in `MeetHourApp\Types` still work, so existing code doesn't need changes. What changed in 1.2.0:
+`MHApiService` and the request classes in `MeetHourApp\Types` still work, so existing code doesn't need changes, except where it relied on a `null` result when the API couldn't be reached (that now throws, see below). What changed in 1.2.0:
 
-- Errors no longer print to the page. The methods return the decoded error body (`success`, `message`), or `null` when the API can't be reached.
+- Errors no longer print to the page. On an HTTP error (4xx/5xx) the methods return the error body the API sent (`success`, `message`). If that body isn't JSON, you get an object with `success` = false, `status_code`, `message` and `body`.
+- If the API can't be reached (DNS, timeout, connection refused), `MeetHourApp\Exceptions\MHApiException` is thrown. It extends `MeetHourException`. Call `MHApiService::throwOnHttpErrors(true)` once to get the exception for HTTP errors too, with `getStatusCode()` and `getResponseBody()`.
+- `login()` and `getRefreshToken()` save the access token they receive. Pass `''` as the token to use it, or read and set it with `MHApiService::getAccessToken()` / `setAccessToken()` (for example from your session or cache). An explicit token always wins, and the saved one lasts for the current PHP request only.
 - Requests time out after 30 seconds.
 - `ScheduleMeeting` defaults to a one-hour duration (the API requires one). `ScheduleMeeting` and `EditMeeting` take an `$extra` array for any other field.
 - With Composer, `vendor/meethour/php-sdk/src/autoload.php` is no longer needed.
