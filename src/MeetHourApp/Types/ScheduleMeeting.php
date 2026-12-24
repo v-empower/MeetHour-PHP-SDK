@@ -28,6 +28,13 @@ class ScheduleMeeting
   public ?string $monthlyByWeekday;
   public ?string $monthlyByWeekdayIndex;
   public ?array $options;
+  /**
+   * Optional. Video quality for this meeting: "auto", "1080" (Full HD) or "2160" (Ultra HD / 4K).
+   * "" uses the account's Config Settings; null (default) leaves it out (on edit: keeps the saved value).
+   * 1080 / 2160 need the meeting owner's plan (Developer, Webinar, Enterprise, Enterprise Self Host) or
+   * exclusive access, otherwise the API answers code 1151; an unknown value answers 1152.
+   */
+  public ?string $video_quality;
   public string $passcode;
   public ?string $recurring_type;
   public ?int $repeat_interval;
@@ -68,6 +75,7 @@ class ScheduleMeeting
     $this->monthlyByWeekday = null;
     $this->monthlyByWeekdayIndex = null;
     $this->options = null;
+    $this->video_quality = null;
     $this->passcode = $passcode;
     $this->recurring_type = null;
     $this->repeat_interval = null;
@@ -103,6 +111,7 @@ class ScheduleMeeting
       "monthlyByWeekday" => $this->monthlyByWeekday,
       "monthlyByWeekdayIndex" => $this->monthlyByWeekdayIndex,
       "options" => $this->options,
+      "video_quality" => $this->video_quality,
       "passcode" => $this->passcode,
       "recurring_type" => $this->recurring_type,
       "repeat_interval" => $this->repeat_interval,
