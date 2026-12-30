@@ -88,6 +88,30 @@ All exceptions extend `MeetHourApp\Exceptions\MeetHourException`:
 - `MeetHourValidationException`: a required field was missing, so nothing was sent. Has `getMissingFields()`.
 - `MeetHourNetworkException`: no answer (DNS, connection, TLS, timeout). The cause is in `getPrevious()`.
 
+### Full HD / Ultra HD video
+
+Set `video_quality` on `ScheduleMeeting` or `EditMeeting`: `"1080"` (Full HD), `"2160"` (Ultra HD / 4K), `"auto"`, or `""` to use the account's Config Settings. Leave it `null` on edit to keep the saved value. Full HD / Ultra HD need the meeting owner's plan (Developer, Webinar, Enterprise or Enterprise Self Host) or exclusive access from Meet Hour; otherwise the API answers code `1151` (an unknown value answers `1152`).
+
+     <?php
+     $scheduleBody = new ScheduleMeeting("Product demo", "123456", "10:00", "AM", "15-01-2027", "America/New_York");
+     $scheduleBody->video_quality = "1080"; // Full HD
+     $response = $meetHourApiService->scheduleMeeting($loginResponse->access_token, $scheduleBody);
+     if (isset($response->code) && $response->code == 1151) {
+         // The plan does not include Full HD / Ultra HD
+     }
+
+     // Start one participant's join token in Ultra HD (a starting quality and ceiling, not a lock).
+     // 720, 480, 360 or 240 still lock the meeting to that quality.
+     $jwtBody = new GenerateJwt($meeting_id);
+     $jwtBody->config = ["customResolution" => 2160];
+     $jwt = $meetHourApiService->generateJwt($loginResponse->access_token, $jwtBody);
+     ?>
+
+In the meeting, Ultra HD is used only in one-to-one calls and Full HD for up to two videos at once; the quality steps down automatically on hot or slow devices, on cameras that cannot capture it and on slow connections. The mobile apps receive Full HD but never send it.
+
+            public ?string $video_quality;   // "auto" | "1080" | "2160" | "" (account setting)
+            public ?string $video_quality;   // "auto" | "1080" | "2160" | "" (account setting)
+
 ### Join a meeting
 
 Generate the JWT on your server. Then open the conference with the [JavaScript SDK](https://github.com/v-empower/MeetHour-Web-MobileSDKs/tree/master/Web/Javascript/Generic-Javascript), or link to `https://meethour.io/<meeting_id>?mt=<jwt>`. Webinar role links (moderator, panelist, presenter, participant, visitor) come from `$client->webinars->webinarToken()`.
