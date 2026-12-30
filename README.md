@@ -7,6 +7,8 @@ PHP SDK for the [Meet Hour](https://meethour.io) video conferencing API. It cove
 - Example app: [MeetHour-Web-MobileSDKs / Web/PHP](https://github.com/v-empower/MeetHour-Web-MobileSDKs/tree/master/Web/PHP)
 - API reference: [docs.v-empower.com/docs/MeetHour-API](https://docs.v-empower.com/docs/MeetHour-API/)
 
+![The plain PHP example app, built on this SDK, connected to an account: next meeting, shortcuts and counts](https://raw.githubusercontent.com/v-empower/MeetHour-PHP-SDK/master/screenshot.png)
+
 ## Before you start
 
 1. Sign up at [meethour.io](https://meethour.io) on the Developer plan or higher. The free trial is 2 days without a card, or 5 days if you add a card.
@@ -15,9 +17,15 @@ PHP SDK for the [Meet Hour](https://meethour.io) video conferencing API. It cove
 
 ## Install
 
+Version 1.2.0 (the `MeetHourClient` described here) is not on Packagist yet; Packagist has 1.0.x (`MHApiService` only).
+Until the release, install it from this repository's `master` branch:
+
 ```bash
-composer require meethour/php-sdk
+composer config repositories.meethour-php-sdk vcs https://github.com/v-empower/MeetHour-PHP-SDK.git
+composer require "meethour/php-sdk:dev-master as 1.2.0"
 ```
+
+After the release this becomes `composer require meethour/php-sdk:^1.2`, and the `repositories` entry can go.
 
 ## Quick start
 
@@ -90,27 +98,36 @@ All exceptions extend `MeetHourApp\Exceptions\MeetHourException`:
 
 ### Full HD / Ultra HD video
 
-Set `video_quality` on `ScheduleMeeting` or `EditMeeting`: `"1080"` (Full HD), `"2160"` (Ultra HD / 4K), `"auto"`, or `""` to use the account's Config Settings. Leave it `null` on edit to keep the saved value. Full HD / Ultra HD need the meeting owner's plan (Developer, Webinar, Enterprise or Enterprise Self Host) or exclusive access from Meet Hour; otherwise the API answers code `1151` (an unknown value answers `1152`).
+Set `video_quality` when you schedule or edit a meeting: `"1080"` (Full HD), `"2160"` (Ultra HD / 4K), `"auto"`, or `""` to use the account's Config Settings. Leave it out (or `null` on `EditMeeting`) to keep the saved value. Full HD / Ultra HD need the meeting owner's plan (Developer, Webinar, Enterprise or Enterprise Self Host) or exclusive access from Meet Hour; otherwise the API answers code `1151` (an unknown value answers `1152`).
 
-     <?php
-     $scheduleBody = new ScheduleMeeting("Product demo", "123456", "10:00", "AM", "15-01-2027", "America/New_York");
-     $scheduleBody->video_quality = "1080"; // Full HD
-     $response = $meetHourApiService->scheduleMeeting($loginResponse->access_token, $scheduleBody);
-     if (isset($response->code) && $response->code == 1151) {
-         // The plan does not include Full HD / Ultra HD
-     }
+```php
+try {
+    $meeting = $client->meetings->scheduleMeeting([
+        'meeting_name' => 'Product demo',
+        'passcode' => '123456',
+        'meeting_date' => '15-01-2027',
+        'meeting_time' => '10:00',
+        'meeting_meridiem' => 'AM',
+        'timezone' => 'America/New_York',
+        'video_quality' => '1080',   // Full HD
+    ]);
+} catch (MeetHourApiException $e) {
+    if ((int) $e->getApiCode() === 1151) {
+        // The plan does not include Full HD / Ultra HD
+    }
+}
 
-     // Start one participant's join token in Ultra HD (a starting quality and ceiling, not a lock).
-     // 720, 480, 360 or 240 still lock the meeting to that quality.
-     $jwtBody = new GenerateJwt($meeting_id);
-     $jwtBody->config = ["customResolution" => 2160];
-     $jwt = $meetHourApiService->generateJwt($loginResponse->access_token, $jwtBody);
-     ?>
+// Start one participant's join token in Ultra HD (a starting quality and ceiling, not a lock).
+// 720, 480, 360 or 240 still lock the meeting to that quality.
+$jwt = $client->meetings->generateJwt([
+    'meeting_id' => $meeting['data']['meeting_id'],
+    'config' => ['customResolution' => 2160],
+]);
+```
+
+With the 1.x classes, set `$scheduleBody->video_quality` on `ScheduleMeeting` / `EditMeeting` and `$jwtBody->config` on `GenerateJwt`.
 
 In the meeting, Ultra HD is used only in one-to-one calls and Full HD for up to two videos at once; the quality steps down automatically on hot or slow devices, on cameras that cannot capture it and on slow connections. The mobile apps receive Full HD but never send it.
-
-            public ?string $video_quality;   // "auto" | "1080" | "2160" | "" (account setting)
-            public ?string $video_quality;   // "auto" | "1080" | "2160" | "" (account setting)
 
 ### Join a meeting
 
@@ -385,6 +402,14 @@ $client->meetings->upcomingMeetings();
 ```
 
 `$service->client()` returns a `MeetHourClient` for the same base URL.
+
+## Screenshots
+
+The [plain PHP example](https://github.com/v-empower/MeetHour-Web-MobileSDKs/tree/master/Web/PHP/CorePHP) calls every endpoint through this SDK (sample data):
+
+| Meetings | Schedule | Join |
+|---|---|---|
+| ![Meetings](https://raw.githubusercontent.com/v-empower/MeetHour-PHP-SDK/master/screenshots/meetings.png) | ![Schedule](https://raw.githubusercontent.com/v-empower/MeetHour-PHP-SDK/master/screenshots/schedule.png) | ![Join](https://raw.githubusercontent.com/v-empower/MeetHour-PHP-SDK/master/screenshots/join.png) |
 
 ## Development
 
